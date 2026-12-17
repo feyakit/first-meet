@@ -1,0 +1,137 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:dio/dio.dart';
+import '../models/models.dart';
+
+class AiService {
+  final Dio _dio = Dio(
+    BaseOptions(
+      connectTimeout: const Duration(seconds: 25),
+      receiveTimeout: const Duration(seconds: 60),
+    ),
+  );
+
+  static const String _disclaimer =
+      '\n\n---\n*提示：以上 AI 内容仅供信息整理与科普参考，不构成医疗诊断，请以产科医生意见为准。*';
+
+  Future<String> askPregnancyAssistant({
+    required PregnancyConfig config,
+    required List<ChatMessage> history,
+    required String question,
+  }) async {
+    if (config.aiApiKey.trim().isEmpty) {
+      return '尚未配置 AI API Key。请前往「清单 → 右上角设置 → AI 接口配置」填入兼容 OpenAI 格式的 Base URL、API Key 与模型名称（支持 OpenAI、Gemini、DeepSeek、通义千问等）。';
+    }
+
+    final baseUrl = config.aiBaseUrl.trim().replaceAll(RegExp(r'/+$'), '');
+    final systemPrompt = '''
+你是一位温柔、严谨、科学的孕期陪伴助手。
+当前用户信息：
+- 角色：${config.role == 'dad' ? '准爸爸' : '准妈妈'}
+- 当前孕周：孕 ${config.currentWeek} 周 + ${config.currentDayRemainder} 天
+- 距预产期：${config.daysRemaining} 天
+
+回答要求：
+1. 语气温暖、客观、不贩卖焦虑，条理清晰（善用短句与要点）。
+2. 结合当前孕周给出针对性参考。
+3. 涉及用药、出血、剧烈腹痛、胎动明显减少等情况，务必建议及时就医。
+''';
+
+    final messages = <Map<String, dynamic>>[
+      {'role': 'system', 'content': systemPrompt},
+      ...history.take(8).map((m) => {
+            'role': m.isUser ? 'user' : 'assistant',
+            'content': m.text,
+          }),
+      {'role': 'user', 'content': question},
+    ];
+
+    try {
+      final resp = await _dio.post(
+        '$baseUrl/chat/completions',
+        options: Options(
+          headers: {
+            'Authorization': 'Bearer ${config.aiApiKey.trim()}',
+            'Content-Type': 'application/json',
+          },
+        ),
+        data: {
+          'model': config.aiModel.trim(),
+          'messages': messages,
+          'temperature': 0.5,
+        },
+      );
+      final choices = resp.data['choices'] as List<dynamic>;
+      final content = choices.first['message']['content'] as String;
+      return '$content$_disclaimer';
+    } on DioException catch (e) {
+      return '请求 AI 服务失败：${e.response?.statusCode ?? ''} ${e.message ?? '请检查网络与 API 配置'}';
+    } catch (e) {
+      return '解析 AI 回复出错：$e';
+    }
+  }
+
+  Future<String> analyzeCheckupReport({
+    required PregnancyConfig config,
+    required String checkupTitle,
+    required String imagePath,
+  }) async {
+    if (config.aiApiKey.trim().isEmpty) {
+      return '请先在「清单 → 右上角设置 → AI 接口配置」中填写支持多模态识图的 API Key（如 gpt-4o-mini / gemini-2.5-flash），即可自动拍照解读产检报告。';
+    }
+
+    final file = File(imagePath);
+    if (!await file.exists()) {
+      return '未找到报告图片文件，请重新上传。';
+    }
+
+    final bytes = await file.readAsBytes();
+    final base64Image = base64Encode(bytes);
+    final ext = imagePath.toLowerCase().endsWith('.png') ? 'png' : 'jpeg';
+    final baseUrl = config.aiBaseUrl.trim().replaceAll(RegExp(r'/+$'), '');
+
+    final prompt = '''
+请帮我解读这张「$checkupTitle」产检报告单（当前孕 ${config.currentWeek} 周+${config.currentDayRemainder} 天）。
+请按以下结构输出：
+1. 【通俗总结】：用 2~3 句话概括整体情况，语气平和不制造焦虑。
+2. 【关键指标提取】：列出你能清晰辨认的重要数值（如 BPD、FL、胎心、羊水、血糖值等），标注参考状态（正常/偏高/偏低/需关注）。
+3. 【下次产检建议问医生的问题】：列出 2~3 个具体问题。
+如图片模糊看不清，请如实说明不要编造数据。
+''';
+
+    try {
+      final resp = await _dio.post(
+        '$baseUrl/chat/completions',
+        options: Options(
+          headers: {
+            'Authorization': 'Bearer ${config.aiApiKey.trim()}',
+            'Content-Type': 'application/json',
+          },
+        ),
+        data: {
+          'model': config.aiModel.trim(),
+          'messages': [
+            {
+              'role': 'user',
+              'content': [
+                {'type': 'text', 'text': prompt},
+                {
+                  'type': 'image_url',
+                  'image_url': {'url': 'data:image/$ext;base64,$base64Image'},
+                },
+              ],
+            }
+          ],
+          'temperature': 0.3,
+        },
+      );
+      final choices = resp.data['choices'] as List<dynamic>;
+      final content = choices.first['message']['content'] as String;
+      return '$content$_disclaimer';
+    } on DioException catch (e) {
+      return 'AI 识图请求失败：${e.response?.statusCode ?? ''} ${e.message ?? '请确认所选模型支持图片输入'}';
+    } catch (e) {
+      return '解析报告失败：$e';
+    }
+  }
+}
