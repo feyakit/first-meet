@@ -31,8 +31,28 @@ jobs:
             flutter create --platforms=android --org=com.firstmeet --project-name=first_meet .
           fi
 
+      - name: Configure Android app name and INTERNET permission
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          text = p.read_text(encoding="utf-8")
+          if "android.permission.INTERNET" not in text:
+              text = text.replace(
+                  "<application",
+                  '    <uses-permission android:name="android.permission.INTERNET"/>\n    <application',
+                  1,
+              )
+          text = text.replace('android:label="first_meet"', 'android:label="初见"')
+          p.write_text(text, encoding="utf-8")
+          PY
+
       - name: Install dependencies
         run: flutter pub get
+
+      - name: Generate launcher icons
+        run: dart run flutter_launcher_icons
 
       - name: Analyze code
         run: flutter analyze --no-fatal-infos

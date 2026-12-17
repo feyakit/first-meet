@@ -25,8 +25,15 @@ jobs:
             flutter create --platforms=ios --org=com.firstmeet --project-name=first_meet .
           fi
 
+      - name: Set iOS Display Name
+        run: |
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName 初见" ios/Runner/Info.plist || true
+
       - name: Install dependencies
         run: flutter pub get
+
+      - name: Generate launcher icons
+        run: dart run flutter_launcher_icons
 
       - name: Build iOS (no codesign)
         run: flutter build ios --release --no-codesign
