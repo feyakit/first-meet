@@ -1,7 +1,26 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'package:dio/dio.dart';
+import 'package:image/image.dart' as img;
 import '../models/models.dart';
+
+// Decode, orient and strip camera metadata away from the UI isolate.
+Future<String> _reportJpeg(String path) => Isolate.run(() {
+      final source = img.decodeImage(File(path).readAsBytesSync(), frame: 0);
+      if (source == null) throw const FormatException('Unsupported image');
+      var image = img.bakeOrientation(source);
+      image.exif = img.ExifData();
+      const limit = 1600;
+      if (image.width > limit || image.height > limit) {
+        final landscape = image.width >= image.height;
+        image = img.copyResize(image,
+            width: landscape ? limit : null,
+            height: landscape ? null : limit,
+            interpolation: img.Interpolation.average);
+      }
+      return base64Encode(img.encodeJpg(image, quality: 85));
+    });
 
 class AiService {
   final Dio _dio = Dio(
@@ -85,9 +104,12 @@ class AiService {
       return '未找到报告图片文件，请重新上传。';
     }
 
-    final bytes = await file.readAsBytes();
-    final base64Image = base64Encode(bytes);
-    final ext = imagePath.toLowerCase().endsWith('.png') ? 'png' : 'jpeg';
+    final String base64Image;
+    try {
+      base64Image = await _reportJpeg(imagePath);
+    } catch (_) {
+      return '无法处理报告图片，请选择有效的 JPEG 或 PNG 图片。';
+    }
     final baseUrl = config.aiBaseUrl.trim().replaceAll(RegExp(r'/+$'), '');
 
     final prompt = '''
@@ -117,7 +139,7 @@ class AiService {
                 {'type': 'text', 'text': prompt},
                 {
                   'type': 'image_url',
-                  'image_url': {'url': 'data:image/$ext;base64,$base64Image'},
+                  'image_url': {'url': 'data:image/jpeg;base64,$base64Image'},
                 },
               ],
             }

@@ -1,150 +1,87 @@
--- 小满孕记 (XiaoMan Bump) Supabase PostgreSQL Schema
--- 在 Supabase Dashboard -> SQL Editor 中执行本文件，即可开启夫妻双端云同步
+-- v2: run once per project (also safe to rerun on a v1 installation).
+-- Keep old data for manual recovery; never grant ownership based on a v1 code.
+begin;
+alter table if exists public.family_sync_snapshots enable row level security;
+do $$ begin
+  if to_regclass('public.family_sync_snapshots') is not null then
+    revoke all on public.family_sync_snapshots from public, anon, authenticated;
+  end if;
+end $$;
 
-create extension if not exists "uuid-ossp";
-
--- 1. 家庭空间
-create table if not exists families (
-  id uuid primary key default uuid_generate_v4(),
-  invite_code text unique not null,
-  created_at timestamptz not null default now()
+create table if not exists public.bump_families (
+  id uuid primary key default gen_random_uuid(),
+  code_hash text unique not null
 );
-
--- 2. 用户资料 (关联 auth.users)
-create table if not exists profiles (
-  id uuid primary key references auth.users(id) on delete cascade,
-  family_id uuid references families(id) on delete set null,
-  role text not null check (role in ('mom', 'dad')),
-  nickname text not null default '',
-  created_at timestamptz not null default now()
+create table if not exists public.bump_members (
+  family_id uuid references public.bump_families on delete cascade,
+  user_id uuid references auth.users on delete cascade,
+  primary key (family_id, user_id)
 );
-
--- 3. 孕期建档配置
-create table if not exists pregnancy_config (
-  id uuid primary key default uuid_generate_v4(),
-  family_id uuid unique not null references families(id) on delete cascade,
-  lmp_date date not null,
-  due_date date not null,
-  pre_height_cm double precision,
-  pre_weight_kg double precision,
-  baby_nickname text default '小宝贝',
-  updated_at timestamptz not null default now()
-);
-
--- 4. 数胎动记录
-create table if not exists kick_sessions (
-  id uuid primary key default uuid_generate_v4(),
-  family_id uuid not null references families(id) on delete cascade,
-  start_time timestamptz not null,
-  end_time timestamptz not null,
-  effective_count integer not null default 0,
-  total_taps integer not null default 0,
-  tap_timestamps jsonb not null default '[]'::jsonb,
-  created_at timestamptz not null default now()
-);
-
--- 5. 宫缩记录
-create table if not exists contraction_logs (
-  id uuid primary key default uuid_generate_v4(),
-  family_id uuid not null references families(id) on delete cascade,
-  start_time timestamptz not null,
-  end_time timestamptz not null,
-  duration_sec integer not null,
-  interval_sec integer,
-  intensity text default 'moderate' check (intensity in ('mild', 'moderate', 'strong')),
-  created_at timestamptz not null default now()
-);
-
--- 6. 体征记录 (体重 / 血糖 / 血压)
-create table if not exists health_metrics (
-  id uuid primary key default uuid_generate_v4(),
-  family_id uuid not null references families(id) on delete cascade,
-  metric_type text not null check (metric_type in ('weight', 'blood_sugar', 'blood_pressure')),
-  value_primary double precision not null,
-  value_secondary double precision,
-  tag text,
-  recorded_at timestamptz not null default now(),
-  note text
-);
-
--- 7. 产检日程与 AI 报告存档
-create table if not exists checkups (
-  id uuid primary key default uuid_generate_v4(),
-  family_id uuid not null references families(id) on delete cascade,
-  week_number integer not null,
-  title text not null,
-  description text,
-  scheduled_date date,
-  status text not null default 'pending' check (status in ('pending', 'completed')),
-  report_image_urls jsonb not null default '[]'::jsonb,
-  ai_analysis jsonb,
-  note text,
-  updated_at timestamptz not null default now()
-);
-
--- 8. 共享待产包清单
-create table if not exists checklist_items (
-  id uuid primary key default uuid_generate_v4(),
-  family_id uuid not null references families(id) on delete cascade,
-  category text not null check (category in ('mom', 'baby', 'docs', 'dad')),
-  title text not null,
-  quantity integer not null default 1,
-  is_checked boolean not null default false,
-  note text,
-  updated_at timestamptz not null default now()
-);
-
--- 9. 孕期日记
-create table if not exists diary_entries (
-  id uuid primary key default uuid_generate_v4(),
-  family_id uuid not null references families(id) on delete cascade,
-  author_id uuid references profiles(id) on delete set null,
-  week_number integer not null,
-  content text not null,
-  image_urls jsonb not null default '[]'::jsonb,
-  created_at timestamptz not null default now()
-);
-
--- 开启行级安全策略 (RLS)
-alter table families enable row level security;
-alter table profiles enable row level security;
-alter table pregnancy_config enable row level security;
-alter table kick_sessions enable row level security;
-alter table contraction_logs enable row level security;
-alter table health_metrics enable row level security;
-alter table checkups enable row level security;
-alter table checklist_items enable row level security;
-alter table diary_entries enable row level security;
-
--- 辅助函数：获取当前用户的 family_id
-create or replace function get_my_family_id()
-returns uuid
-language sql
-security definer
-stable
-as $$
-  select family_id from profiles where id = auth.uid() limit 1;
-$$;
-
--- 示例策略：同家庭成员可读写本家庭数据
-create policy "Family members access pregnancy_config" on pregnancy_config
-  for all using (family_id = get_my_family_id());
-create policy "Family members access kick_sessions" on kick_sessions
-  for all using (family_id = get_my_family_id());
-create policy "Family members access contraction_logs" on contraction_logs
-  for all using (family_id = get_my_family_id());
-create policy "Family members access health_metrics" on health_metrics
-  for all using (family_id = get_my_family_id());
-create policy "Family members access checkups" on checkups
-  for all using (family_id = get_my_family_id());
-create policy "Family members access checklist_items" on checklist_items
-  for all using (family_id = get_my_family_id());
-create policy "Family members access diary_entries" on diary_entries
-  for all using (family_id = get_my_family_id());
-
--- 10. 轻量级双人同步快照表（开箱即用，按 invite_code 同步）
-create table if not exists family_sync_snapshots (
-  invite_code text primary key,
+create table if not exists public.bump_snapshots (
+  family_id uuid primary key references public.bump_families on delete cascade,
+  revision integer not null,
   payload jsonb not null,
   updated_at timestamptz not null default now()
 );
+alter table public.bump_families enable row level security;
+alter table public.bump_members enable row level security;
+alter table public.bump_snapshots enable row level security;
+revoke all on public.bump_families, public.bump_members, public.bump_snapshots from public, anon, authenticated;
+grant select on public.bump_members, public.bump_snapshots to authenticated;
+drop policy if exists own_memberships on public.bump_members;
+create policy own_memberships on public.bump_members for select to authenticated
+  using (user_id = (select auth.uid()));
+drop policy if exists family_read on public.bump_snapshots;
+create policy family_read on public.bump_snapshots for select to authenticated
+  using (family_id in (select m.family_id from public.bump_members m));
+
+-- Serialize enrolment for each family, including concurrent first joins.
+create or replace function public.join_bump(code text) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare f uuid; u uuid := auth.uid();
+begin
+  if u is null or code is null or code !~ '^[0-9a-f]{64}$' then
+    raise exception 'invalid';
+  end if;
+  insert into public.bump_families(code_hash) values(code) on conflict do nothing;
+  select id into strict f from public.bump_families where code_hash=code for update;
+  if not exists (select from public.bump_members where family_id=f and user_id=u) then
+    if (select count(*) from public.bump_members where family_id=f) >= 2 then
+      raise exception 'full';
+    end if;
+    insert into public.bump_members values(f,u);
+  end if;
+  return f;
+end $$;
+
+create or replace function public.save_bump(f uuid, expected integer, data jsonb) returns integer
+language plpgsql security definer set search_path = '' as $$
+declare next_revision integer;
+begin
+  if not exists (select from public.bump_members where family_id=f and user_id=auth.uid()) then
+    raise exception 'denied';
+  end if;
+  if expected=0 then
+    insert into public.bump_snapshots(family_id,revision,payload) values(f,1,data)
+      on conflict do nothing returning revision into next_revision;
+  else
+    update public.bump_snapshots set revision=revision+1, payload=data, updated_at=now()
+      where family_id=f and revision=expected returning revision into next_revision;
+  end if;
+  if next_revision is null then raise exception 'conflict'; end if;
+  return next_revision;
+end $$;
+revoke all on function public.join_bump(text), public.save_bump(uuid,integer,jsonb) from public, anon;
+grant execute on function public.join_bump(text), public.save_bump(uuid,integer,jsonb) to authenticated;
+
+insert into storage.buckets(id,name,public) values ('family-media','family-media',false)
+  on conflict(id) do update set public=false;
+drop policy if exists bump_read on storage.objects;
+create policy bump_read on storage.objects for select to authenticated using (
+  bucket_id='family-media' and split_part(name,'/',1) in
+    (select m.family_id::text from public.bump_members m));
+drop policy if exists bump_insert on storage.objects;
+create policy bump_insert on storage.objects for insert to authenticated with check (
+  bucket_id='family-media' and split_part(name,'/',1) in
+    (select m.family_id::text from public.bump_members m));
+commit;

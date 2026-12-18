@@ -1,4 +1,7 @@
+import 'package:uuid/uuid.dart';
+
 class PregnancyConfig {
+  static bool validCode(String value) => RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$').hasMatch(value);
   final bool isInitialized;
   final String role; // 'mom' | 'dad'
   final String nickname;
@@ -29,7 +32,7 @@ class PregnancyConfig {
     required this.dueDate,
     this.preHeightCm,
     this.preWeightKg,
-    this.inviteCode = 'XIAOMAN',
+    this.inviteCode = '',
     this.darkMode = false,
     this.aiBaseUrl = 'https://api.openai.com/v1',
     this.aiApiKey = '',
@@ -47,7 +50,7 @@ class PregnancyConfig {
     final now = DateTime.now();
     final lmp = DateTime(now.year, now.month, now.day).subtract(const Duration(days: 120));
     final due = lmp.add(const Duration(days: 280));
-    return PregnancyConfig(lmpDate: lmp, dueDate: due);
+    return PregnancyConfig(lmpDate: lmp, dueDate: due, inviteCode: const Uuid().v4());
   }
 
   int get gestationalDays {
@@ -165,7 +168,7 @@ class PregnancyConfig {
       dueDate: json['dueDate'] != null ? DateTime.parse(json['dueDate'] as String) : fallback.dueDate,
       preHeightCm: (json['preHeightCm'] as num?)?.toDouble(),
       preWeightKg: (json['preWeightKg'] as num?)?.toDouble(),
-      inviteCode: json['inviteCode'] as String? ?? 'XIAOMAN',
+      inviteCode: validCode(json['inviteCode'] as String? ?? '') ? json['inviteCode'] as String : fallback.inviteCode,
       darkMode: json['darkMode'] as bool? ?? false,
       aiBaseUrl: json['aiBaseUrl'] as String? ?? 'https://api.openai.com/v1',
       aiApiKey: json['aiApiKey'] as String? ?? '',

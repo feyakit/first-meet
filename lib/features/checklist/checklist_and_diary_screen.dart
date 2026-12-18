@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import '../../core/services/app_state.dart';
+import '../../core/services/media_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/bump_card.dart';
 
@@ -136,9 +137,21 @@ class _ChecklistAndDiaryScreenState extends ConsumerState<ChecklistAndDiaryScree
               const SizedBox(height: 10),
               OutlinedButton.icon(
                 onPressed: () async {
-                  final f =
-                      await picker.pickImage(source: ImageSource.gallery, imageQuality: 80);
-                  if (f != null) setModalState(() => images.add(f.path));
+                  try {
+                    final file = await picker.pickImage(
+                      source: ImageSource.gallery,
+                      imageQuality: 80,
+                    );
+                    if (file == null) return;
+                    final path = await MediaService.persist(file.path);
+                    if (ctx.mounted) setModalState(() => images.add(path));
+                  } catch (_) {
+                    if (ctx.mounted) {
+                      ScaffoldMessenger.of(ctx).showSnackBar(
+                        const SnackBar(content: Text('无法保存日记照片，请重试')),
+                      );
+                    }
+                  }
                 },
                 icon: const Icon(CupertinoIcons.photo, size: 16),
                 label: Text(images.isEmpty ? '添加照片' : '已选 ${images.length} 张'),

@@ -1,67 +1,101 @@
+import 'dart:convert';
+import 'package:crypto/crypto.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../models/models.dart';
+import 'media_service.dart';
 
-/// 轻量级双人家庭云同步服务（基于 Supabase）
-/// 支持通过 --dart-define 注入，或在 App 运行时由用户手动开启
+class SyncFailure implements Exception {
+  const SyncFailure(this.message);
+  final String message;
+}
+
 class FamilySyncService {
-  FamilySyncService._();
-  static final FamilySyncService instance = FamilySyncService._();
+  const FamilySyncService();
+  static const _vault = FlutterSecureStorage();
+  static String _digest(String text) =>
+      sha256.convert(utf8.encode(text)).toString();
+  static String project(PregnancyConfig c) => (c.supabaseUrl.trim().isEmpty
+          ? const String.fromEnvironment('SUPABASE_URL')
+          : c.supabaseUrl.trim())
+      .replaceFirst(RegExp(r'/+$'), '');
+  static String scope(PregnancyConfig c) =>
+      _digest('${project(c)}|${c.inviteCode}');
 
-  bool _initialized = false;
-  bool get isReady => _initialized;
-
-  static const String envUrl = String.fromEnvironment('SUPABASE_URL', defaultValue: '');
-  static const String envAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY', defaultValue: '');
-
-  Future<bool> initIfConfigured({String? url, String? anonKey}) async {
-    if (_initialized) return true;
-    final targetUrl = (url ?? envUrl).trim();
-    final targetKey = (anonKey ?? envAnonKey).trim();
-    if (targetUrl.isEmpty || targetKey.isEmpty) return false;
-
+  // A client per operation: never reuse another project's auth or URL.
+  Future<T> _withFamily<T>(
+      PregnancyConfig c, Future<T> Function(SupabaseClient, String) run) async {
+    final url = project(c);
+    final key = c.supabaseAnonKey.trim().isEmpty
+        ? const String.fromEnvironment('SUPABASE_ANON_KEY')
+        : c.supabaseAnonKey.trim();
+    final uri = Uri.tryParse(url);
+    if (uri == null ||
+        uri.scheme != 'https' ||
+        uri.host.isEmpty ||
+        uri.userInfo.isNotEmpty ||
+        uri.hasQuery ||
+        uri.hasFragment ||
+        key.isEmpty) {
+      throw const SyncFailure('请填写 HTTPS 项目地址及 Supabase 公钥');
+    }
+    if (!PregnancyConfig.validCode(c.inviteCode)) {
+      throw const SyncFailure('请使用应用生成的完整家庭同步码');
+    }
+    final client = SupabaseClient(url, key,
+        authOptions: const AuthClientOptions(autoRefreshToken: false));
+    final storageKey = 'bump_${_digest(url)}';
     try {
-      await Supabase.initialize(url: targetUrl, anonKey: targetKey);
-      _initialized = true;
-      return true;
-    } catch (_) {
-      return false;
+      final session = await _vault.read(key: storageKey);
+      if (session == null) {
+        await client.auth.signInAnonymously();
+      } else {
+        final saved = Session.fromJson(jsonDecode(session));
+        if (saved == null || saved.refreshToken == null) {
+          throw const SyncFailure('设备授权失效，请重新绑定');
+        }
+        if (saved.isExpired) {
+          await client.auth.setSession(saved.refreshToken!);
+        } else {
+          await client.auth.recoverSession(session);
+        }
+      }
+      final current = client.auth.currentSession;
+      if (current == null) throw const SyncFailure('设备认证失败，请检查匿名登录设置');
+      await _vault.write(key: storageKey, value: jsonEncode(current.toJson()));
+      final family = await client
+          .rpc('join_bump', params: {'code': _digest(c.inviteCode)}) as String;
+      return await run(client, family);
+    } on AuthException {
+      throw const SyncFailure('设备登录失败，请检查匿名登录设置和设备授权');
+    } on PostgrestException catch (e) {
+      throw SyncFailure(switch (e.message) {
+        'conflict' => '伴侣已更新云端，上传已停止。请先备份本机记录，再拉取核对。',
+        'full' => '家庭已有两台设备，请先在 Supabase 解除旧设备绑定',
+        _ => '同步失败，请检查数据库是否已升级至新版',
+      });
+    } finally {
+      await client.dispose();
     }
   }
 
-  SupabaseClient? get client => _initialized ? Supabase.instance.client : null;
-
-  /// 将整份家庭状态快照同步到 Supabase（以 inviteCode 为房间标识，个人/夫妻自用最轻量）
-  Future<String?> pushSnapshot({
-    required String inviteCode,
-    required Map<String, dynamic> snapshot,
-  }) async {
-    final c = client;
-    if (c == null) return '尚未配置 Supabase URL / Anon Key';
-    try {
-      await c.from('family_sync_snapshots').upsert({
-        'invite_code': inviteCode.toUpperCase(),
-        'payload': snapshot,
-        'updated_at': DateTime.now().toIso8601String(),
-      }, onConflict: 'invite_code');
-      return null;
-    } catch (e) {
-      return '上传同步失败：$e';
-    }
-  }
-
-  /// 从 Supabase 拉取伴侣最新同步的数据快照
-  Future<(Map<String, dynamic>?, String?)> pullSnapshot(String inviteCode) async {
-    final c = client;
-    if (c == null) return (null, '尚未配置 Supabase URL / Anon Key');
-    try {
-      final data = await c
-          .from('family_sync_snapshots')
-          .select('payload')
-          .eq('invite_code', inviteCode.toUpperCase())
-          .maybeSingle();
-      if (data == null) return (null, '未找到该邀请码对应的云端数据');
-      return (data['payload'] as Map<String, dynamic>?, null);
-    } catch (e) {
-      return (null, '拉取同步失败：$e');
-    }
-  }
+  Future<int> push(
+          PregnancyConfig c, Map<String, dynamic> payload, int revision) =>
+      _withFamily(c, (client, family) async {
+        final data = await MediaService.upload(client, family, payload);
+        return await client.rpc('save_bump',
+            params: {'f': family, 'expected': revision, 'data': data}) as int;
+      });
+  Future<(int, Map<String, dynamic>)> pull(PregnancyConfig c) =>
+      _withFamily(c, (client, family) async {
+        final row = await client
+            .from('bump_snapshots')
+            .select('revision,payload')
+            .eq('family_id', family)
+            .maybeSingle();
+        if (row == null) throw const SyncFailure('未找到记录，请核对同步码并让伴侣先上传');
+        final data = await MediaService.download(
+            client, family, row['payload'] as Map<String, dynamic>);
+        return (row['revision'] as int, data);
+      });
 }

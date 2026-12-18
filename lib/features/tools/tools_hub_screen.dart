@@ -13,17 +13,23 @@ class ToolsHubScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final appState = ref.watch(bumpAppProvider);
-    final latestKick = appState.kickSessions.isNotEmpty ? appState.kickSessions.first : null;
+    final latestKick =
+        appState.kickSessions.isNotEmpty ? appState.kickSessions.first : null;
     final latestWeight =
         appState.healthMetrics.where((m) => m.metricType == 'weight').toList();
 
+    final width = MediaQuery.sizeOf(context).width;
+    final gutter = width < 360
+        ? 12.0
+        : width > 716
+            ? (width - 680) / 2
+            : 18.0;
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: AmbientMeshBackground(
         child: SafeArea(
-          bottom: false,
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(18, 12, 18, 96),
+            padding: EdgeInsets.fromLTRB(gutter, 12, gutter, 20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -33,17 +39,20 @@ class ToolsHubScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 2),
                 const Text(
-                  '高频孕期小工具，一触即达',
-                  style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  '记录身体变化，查看近期数据',
+                  style:
+                      TextStyle(fontSize: 12, color: AppColors.textSecondary),
                 ),
                 const SizedBox(height: 14),
-                GridView.count(
-                  crossAxisCount: 2,
+                GridView(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: 11,
-                  crossAxisSpacing: 11,
-                  childAspectRatio: 1.38,
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: width >= 560 ? 3 : 2,
+                    mainAxisSpacing: 11,
+                    crossAxisSpacing: 11,
+                    mainAxisExtent: 144,
+                  ),
                   children: [
                     _GlassToolCard(
                       icon: CupertinoIcons.hand_draw,
@@ -191,13 +200,17 @@ class _GlassToolCard extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+              Text(title,
+                  style: const TextStyle(
+                      fontWeight: FontWeight.w600, fontSize: 14)),
               const SizedBox(height: 2),
               Text(
                 subtitle,
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                style: TextStyle(
+                    fontSize: 12,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant),
               ),
             ],
           ),
@@ -226,9 +239,15 @@ class _SummaryRow extends StatelessWidget {
       children: [
         Icon(icon, size: 16, color: iconColor),
         const SizedBox(width: 10),
-        Text(label, style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
-        const Spacer(),
-        Text(value, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+        Text(label,
+            style: const TextStyle(
+                fontSize: 12.5, color: AppColors.textSecondary)),
+        const SizedBox(width: 10),
+        Expanded(
+            child: Text(value,
+                textAlign: TextAlign.end,
+                style: const TextStyle(
+                    fontSize: 13, fontWeight: FontWeight.w600))),
       ],
     );
   }

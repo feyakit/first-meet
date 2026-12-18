@@ -22,14 +22,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   final _babyNameController = TextEditingController(text: '小宝贝');
   final _heightController = TextEditingController(text: '162');
   final _weightController = TextEditingController(text: '52');
-  final _inviteController = TextEditingController(text: 'XIAOMAN');
 
   @override
   void dispose() {
     _babyNameController.dispose();
     _heightController.dispose();
     _weightController.dispose();
-    _inviteController.dispose();
     super.dispose();
   }
 
@@ -65,9 +63,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       dueDate: _computedDue,
       preHeightCm: double.tryParse(_heightController.text.trim()),
       preWeightKg: double.tryParse(_weightController.text.trim()),
-      inviteCode: _inviteController.text.trim().isEmpty
-          ? 'XIAOMAN'
-          : _inviteController.text.trim().toUpperCase(),
     );
     await ref.read(bumpAppProvider.notifier).completeOnboarding(config);
     if (mounted) {
@@ -243,13 +238,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         ],
                       ),
                       const SizedBox(height: 9),
-                      TextField(
-                        controller: _inviteController,
-                        decoration: const InputDecoration(
-                          labelText: '家庭双人同步码',
-                          isDense: true,
-                        ),
-                      ),
+                      const Text('可稍后在设置中邀请伴侣，共享孕期记录。'),
                     ],
                   ),
                 ),

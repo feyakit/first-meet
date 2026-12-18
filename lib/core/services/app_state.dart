@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:crypto/crypto.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
@@ -67,7 +68,15 @@ class BumpAppState {
 class BumpAppNotifier extends StateNotifier<BumpAppState> {
   static const _storageKey = 'xiaoman_bump_app_state_v1';
 
-  BumpAppNotifier() : super(BumpAppState(config: PregnancyConfig.initial())) {
+  final FamilySyncService sync;
+  int _revision = 0;
+  String? _scope;
+  Map<String, dynamic>? _undo;
+  bool _busy = false;
+  bool get canUndo =>
+      _undo != null && _scope == FamilySyncService.scope(state.config);
+  BumpAppNotifier({this.sync = const FamilySyncService()})
+      : super(BumpAppState(config: PregnancyConfig.initial())) {
     _load();
   }
 
@@ -94,13 +103,20 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
 
     try {
       final map = jsonDecode(raw) as Map<String, dynamic>;
-      final config = PregnancyConfig.fromJson(map['config'] as Map<String, dynamic>);
+      final config =
+          PregnancyConfig.fromJson(map['config'] as Map<String, dynamic>);
+      _scope = map['scope'] as String?;
+      _revision = map['revision'] as int? ?? 0;
+      _undo = map['undo'] as Map<String, dynamic>?;
       final savedDateKey = map['todayDateKey'] as String? ?? '';
       final habits = savedDateKey == todayKey
-          ? Map<String, bool>.from(map['todayHabits'] as Map? ?? _defaultHabits())
+          ? Map<String, bool>.from(
+              map['todayHabits'] as Map? ?? _defaultHabits())
           : _defaultHabits();
       final moods = savedDateKey == todayKey
-          ? (map['todayMoods'] as List<dynamic>? ?? []).map((e) => e as String).toList()
+          ? (map['todayMoods'] as List<dynamic>? ?? [])
+              .map((e) => e as String)
+              .toList()
           : <String>[];
 
       state = BumpAppState(
@@ -144,6 +160,9 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
   Future<void> _persist() async {
     final prefs = await SharedPreferences.getInstance();
     final payload = {
+      'scope': _scope,
+      'revision': _revision,
+      'undo': _undo,
       'config': state.config.toJson(),
       'kickSessions': state.kickSessions.map((e) => e.toJson()).toList(),
       'contractionLogs': state.contractionLogs.map((e) => e.toJson()).toList(),
@@ -155,7 +174,9 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
       'todayMoods': state.todayMoods,
       'todayDateKey': state.todayDateKey,
     };
-    await prefs.setString(_storageKey, jsonEncode(payload));
+    if (!await prefs.setString(_storageKey, jsonEncode(payload))) {
+      throw const SyncFailure('本机存储失败，请检查剩余空间');
+    }
   }
 
   static Map<String, bool> _defaultHabits() => {
@@ -194,7 +215,8 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
     state = state.copyWith(
       config: finalized,
       checkups: _buildDefaultCheckups(finalized.lmpDate),
-      checklist: state.checklist.isEmpty ? _buildDefaultChecklist() : state.checklist,
+      checklist:
+          state.checklist.isEmpty ? _buildDefaultChecklist() : state.checklist,
     );
     await _persist();
   }
@@ -207,7 +229,8 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
   Future<void> toggleHabit(String key) async {
     final updated = Map<String, bool>.from(state.todayHabits);
     updated[key] = !(updated[key] ?? false);
-    state = state.copyWith(todayHabits: updated, todayDateKey: _dateKey(DateTime.now()));
+    state = state.copyWith(
+        todayHabits: updated, todayDateKey: _dateKey(DateTime.now()));
     await _persist();
   }
 
@@ -218,7 +241,8 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
     } else {
       updated.add(mood);
     }
-    state = state.copyWith(todayMoods: updated, todayDateKey: _dateKey(DateTime.now()));
+    state = state.copyWith(
+        todayMoods: updated, todayDateKey: _dateKey(DateTime.now()));
     await _persist();
   }
 
@@ -269,7 +293,9 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
   }
 
   Future<void> updateCheckup(CheckupItem item) async {
-    final updated = state.checkups.map((e) => e.id == item.id ? item : e).toList()
+    final updated = state.checkups
+        .map((e) => e.id == item.id ? item : e)
+        .toList()
       ..sort((a, b) => a.weekNumber.compareTo(b.weekNumber));
     state = state.copyWith(checkups: updated);
     await _persist();
@@ -330,55 +356,103 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
     await _persist();
   }
 
-  Map<String, dynamic> toSyncPayload() => {
-        'lmpDate': state.config.lmpDate.toIso8601String(),
-        'dueDate': state.config.dueDate.toIso8601String(),
-        'babyNickname': state.config.babyNickname,
-        'preHeightCm': state.config.preHeightCm,
-        'preWeightKg': state.config.preWeightKg,
-        'kickSessions': state.kickSessions.map((e) => e.toJson()).toList(),
-        'contractionLogs': state.contractionLogs.map((e) => e.toJson()).toList(),
-        'healthMetrics': state.healthMetrics.map((e) => e.toJson()).toList(),
-        'checkups': state.checkups.map((e) => e.toJson()).toList(),
-        'checklist': state.checklist.map((e) => e.toJson()).toList(),
-        'diaryEntries': state.diaryEntries.map((e) => e.toJson()).toList(),
+  String _checksum(BumpAppState value) =>
+      sha256.convert(utf8.encode(jsonEncode(_payload(value)))).toString();
+  Map<String, dynamic> toSyncPayload() => _payload(state);
+  static Map<String, dynamic> _payload(BumpAppState value) => {
+        'lmpDate': value.config.lmpDate.toIso8601String(),
+        'dueDate': value.config.dueDate.toIso8601String(),
+        'babyNickname': value.config.babyNickname,
+        'preHeightCm': value.config.preHeightCm,
+        'preWeightKg': value.config.preWeightKg,
+        'kickSessions': value.kickSessions.map((e) => e.toJson()).toList(),
+        'contractionLogs':
+            value.contractionLogs.map((e) => e.toJson()).toList(),
+        'healthMetrics': value.healthMetrics.map((e) => e.toJson()).toList(),
+        'checkups': value.checkups.map((e) => e.toJson()).toList(),
+        'checklist': value.checklist.map((e) => e.toJson()).toList(),
+        'diaryEntries': value.diaryEntries.map((e) => e.toJson()).toList(),
       };
 
-  Future<String?> pushToCloud() async {
-    final ready = await FamilySyncService.instance.initIfConfigured(
-      url: state.config.supabaseUrl,
-      anonKey: state.config.supabaseAnonKey,
-    );
-    if (!ready) return '请先填写有效的 Supabase URL 和 Anon Key';
-    return FamilySyncService.instance.pushSnapshot(
-      inviteCode: state.config.inviteCode,
-      snapshot: toSyncPayload(),
-    );
+  Future<String?> _sync(Future<void> Function() action) async {
+    if (_busy) return '同步进行中';
+    _busy = true;
+    try {
+      await action();
+      return null;
+    } on SyncFailure catch (e) {
+      return e.message;
+    } catch (_) {
+      return '同步未完成，请检查网络、图片及配置后重试';
+    } finally {
+      _busy = false;
+    }
   }
 
-  Future<String?> pullFromCloud() async {
-    final ready = await FamilySyncService.instance.initIfConfigured(
-      url: state.config.supabaseUrl,
-      anonKey: state.config.supabaseAnonKey,
-    );
-    if (!ready) return '请先填写有效的 Supabase URL 和 Anon Key';
-    final (payload, error) =
-        await FamilySyncService.instance.pullSnapshot(state.config.inviteCode);
-    if (error != null || payload == null) return error ?? '拉取失败';
-
-    final updatedConfig = state.config.copyWith(
-      lmpDate: payload['lmpDate'] != null
-          ? DateTime.parse(payload['lmpDate'] as String)
-          : state.config.lmpDate,
-      dueDate: payload['dueDate'] != null
-          ? DateTime.parse(payload['dueDate'] as String)
-          : state.config.dueDate,
-      babyNickname: payload['babyNickname'] as String? ?? state.config.babyNickname,
-      preHeightCm: (payload['preHeightCm'] as num?)?.toDouble() ?? state.config.preHeightCm,
-      preWeightKg: (payload['preWeightKg'] as num?)?.toDouble() ?? state.config.preWeightKg,
-    );
-
-    state = state.copyWith(
+  int get _base =>
+      _scope == FamilySyncService.scope(state.config) ? _revision : 0;
+  Future<String?> pushToCloud() => _sync(() async {
+        final scope = FamilySyncService.scope(state.config);
+        final next = await sync.push(state.config, toSyncPayload(), _base);
+        _scope = scope;
+        _revision = next;
+        _undo = null;
+        await _persist();
+      });
+  Future<String?> pullFromCloud() => _sync(() async {
+        final before = state;
+        final (revision, payload) = await sync.pull(state.config);
+        if (!identical(before, state)) {
+          throw const SyncFailure('本机记录刚刚发生了变化，已取消拉取');
+        }
+        final next = _decode(payload);
+        _undo = {
+          'revision': _base,
+          'data': toSyncPayload(),
+          'after': _checksum(next)
+        };
+        _revision = revision;
+        _scope = FamilySyncService.scope(state.config);
+        state = next;
+        await _persist();
+      });
+  Future<String?> undoPull() => _sync(() async {
+        final backup = _undo;
+        if (backup == null || !canUndo || backup['after'] != _checksum(state)) {
+          throw const SyncFailure('本机记录已变更，无法安全撤销');
+        }
+        final next = _decode(backup['data'] as Map<String, dynamic>);
+        _revision = backup['revision'] as int;
+        _undo = null;
+        state = next;
+        await _persist();
+      });
+  BumpAppState _decode(Map<String, dynamic> payload) {
+    for (final field in [
+      'kickSessions',
+      'contractionLogs',
+      'healthMetrics',
+      'checkups',
+      'checklist',
+      'diaryEntries'
+    ]) {
+      if (payload[field] is! List) throw const SyncFailure('云端记录不完整，未替换本机数据');
+    }
+    if (payload['lmpDate'] == null || payload['dueDate'] == null) {
+      throw const SyncFailure('云端日期不完整');
+    }
+    final updatedConfig = PregnancyConfig.fromJson({
+      ...state.config.toJson(),
+      for (final key in [
+        'lmpDate',
+        'dueDate',
+        'preHeightCm',
+        'preWeightKg',
+        'babyNickname'
+      ])
+        key: payload[key],
+    });
+    return state.copyWith(
       config: updatedConfig,
       kickSessions: (payload['kickSessions'] as List<dynamic>? ?? [])
           .map((e) => KickSession.fromJson(e as Map<String, dynamic>))
@@ -399,14 +473,15 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
           .map((e) => DiaryEntry.fromJson(e as Map<String, dynamic>))
           .toList(),
     );
-    await _persist();
-    return null;
   }
 
   String exportAllAsJson() {
     return const JsonEncoder.withIndent('  ').convert({
       'exportedAt': DateTime.now().toIso8601String(),
-      'config': state.config.toJson(),
+      'config': state.config.toJson()
+        ..remove('inviteCode')
+        ..remove('aiApiKey')
+        ..remove('supabaseAnonKey'),
       'kickSessions': state.kickSessions.map((e) => e.toJson()).toList(),
       'contractionLogs': state.contractionLogs.map((e) => e.toJson()).toList(),
       'healthMetrics': state.healthMetrics.map((e) => e.toJson()).toList(),

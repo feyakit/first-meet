@@ -168,13 +168,13 @@ class _MainScaffold extends StatelessWidget {
       bottomNavigationBar: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 0, 22, 10),
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(999),
             child: BackdropFilter(
               filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
               child: Container(
-                height: 60,
+                height: 64,
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 decoration: BoxDecoration(
                   color: isDark
@@ -189,7 +189,8 @@ class _MainScaffold extends StatelessWidget {
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFF3E4263).withAlpha(isDark ? 60 : 24),
+                      color:
+                          const Color(0xFF3E4263).withAlpha(isDark ? 60 : 24),
                       blurRadius: 24,
                       offset: const Offset(0, 8),
                     ),
@@ -200,18 +201,23 @@ class _MainScaffold extends StatelessWidget {
                     final selected = navigationShell.currentIndex == idx;
                     final tab = _tabs[idx];
                     return Expanded(
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
+                        child: Semantics(
+                      selected: selected,
+                      button: true,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(999),
                         onTap: () => navigationShell.goBranch(
                           idx,
                           initialLocation: idx == navigationShell.currentIndex,
                         ),
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 200),
-                          margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 5),
+                          margin: const EdgeInsets.symmetric(
+                              horizontal: 2, vertical: 5),
                           decoration: BoxDecoration(
                             color: selected
-                                ? AppColors.primaryCoral.withAlpha(isDark ? 45 : 24)
+                                ? AppColors.primaryCoral
+                                    .withAlpha(isDark ? 45 : 24)
                                 : Colors.transparent,
                             borderRadius: BorderRadius.circular(999),
                           ),
@@ -220,28 +226,33 @@ class _MainScaffold extends StatelessWidget {
                             children: [
                               Icon(
                                 selected ? tab.$2 : tab.$1,
-                                size: 20,
+                                size: 22,
                                 color: selected
                                     ? AppColors.primaryCoral
-                                    : AppColors.textMuted,
+                                    : isDark
+                                        ? AppColors.darkTextSecondary
+                                        : AppColors.textSecondary,
                               ),
                               const SizedBox(height: 2),
                               Text(
                                 tab.$3,
                                 style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight:
-                                      selected ? FontWeight.w700 : FontWeight.w500,
+                                  fontSize: 12,
+                                  fontWeight: selected
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
                                   color: selected
                                       ? AppColors.primaryCoral
-                                      : AppColors.textMuted,
+                                      : isDark
+                                          ? AppColors.darkTextSecondary
+                                          : AppColors.textSecondary,
                                 ),
                               ),
                             ],
                           ),
                         ),
                       ),
-                    );
+                    ));
                   }),
                 ),
               ),

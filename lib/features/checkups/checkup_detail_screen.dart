@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import '../../core/models/models.dart';
 import '../../core/services/ai_service.dart';
 import '../../core/services/app_state.dart';
+import '../../core/services/media_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/bump_card.dart';
 
@@ -31,10 +32,22 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
   }
 
   Future<void> _pickReport(CheckupItem item, ImageSource source) async {
-    final file = await _picker.pickImage(source: source, imageQuality: 80);
-    if (file == null) return;
+    final String path;
+    try {
+      final file = await _picker.pickImage(source: source, imageQuality: 80);
+      if (file == null) return;
+      path = await MediaService.persist(file.path);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('无法保存报告图片，请重试')),
+        );
+      }
+      return;
+    }
+    if (!mounted) return;
     final updated = item.copyWith(
-      reportImagePaths: [...item.reportImagePaths, file.path],
+      reportImagePaths: [...item.reportImagePaths, path],
     );
     await ref.read(bumpAppProvider.notifier).updateCheckup(updated);
   }

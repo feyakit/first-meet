@@ -39,9 +39,11 @@ class HomeScreen extends ConsumerWidget {
     final isDad = config.role == 'dad';
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final upcomingCheckups = appState.checkups.where((c) => !c.isCompleted).toList();
-    final futureCheckups =
-        upcomingCheckups.where((c) => c.weekNumber >= config.currentWeek).toList();
+    final upcomingCheckups =
+        appState.checkups.where((c) => !c.isCompleted).toList();
+    final futureCheckups = upcomingCheckups
+        .where((c) => c.weekNumber >= config.currentWeek)
+        .toList();
     final CheckupItem? nextCheckup = futureCheckups.isNotEmpty
         ? futureCheckups.first
         : (upcomingCheckups.isNotEmpty ? upcomingCheckups.first : null);
@@ -53,9 +55,12 @@ class HomeScreen extends ConsumerWidget {
           s.startTime.day == now.day;
     }).length;
 
-    final weights = appState.healthMetrics.where((m) => m.metricType == 'weight').toList();
+    final weights =
+        appState.healthMetrics.where((m) => m.metricType == 'weight').toList();
     final latestWeightStr = weights.isEmpty
-        ? (config.preWeightKg != null ? '${config.preWeightKg!.toStringAsFixed(1)}kg' : '--')
+        ? (config.preWeightKg != null
+            ? '${config.preWeightKg!.toStringAsFixed(1)}kg'
+            : '--')
         : '${weights.first.valuePrimary.toStringAsFixed(1)}kg';
 
     final bagChecked = appState.checklist.where((e) => e.isChecked).length;
@@ -76,13 +81,18 @@ class HomeScreen extends ConsumerWidget {
       daysUntilCheckup = target.difference(today).inDays;
     }
 
+    final width = MediaQuery.sizeOf(context).width;
+    final gutter = width < 360
+        ? 12.0
+        : width > 716
+            ? (width - 680) / 2
+            : 18.0;
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: AmbientMeshBackground(
         child: SafeArea(
-          bottom: false,
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(18, 10, 18, 96),
+            padding: EdgeInsets.fromLTRB(gutter, 10, gutter, 20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
@@ -95,6 +105,8 @@ class HomeScreen extends ConsumerWidget {
                         children: [
                           Text(
                             '${_greeting()}，${config.nickname}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w600,
@@ -114,48 +126,20 @@ class HomeScreen extends ConsumerWidget {
                         ],
                       ),
                     ),
-                    GestureDetector(
-                      onTap: () => context.push('/settings'),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(999),
-                        child: BackdropFilter(
-                          filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: isDark
-                                  ? Colors.white.withAlpha(18)
-                                  : Colors.white.withAlpha(175),
-                              borderRadius: BorderRadius.circular(999),
-                              border: Border.all(
-                                color: Colors.white.withAlpha(isDark ? 30 : 230),
-                                width: 0.9,
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  CupertinoIcons.arrow_2_circlepath,
-                                  size: 13,
-                                  color: isDad ? AppColors.hazeBlue : AppColors.primaryCoral,
-                                ),
-                                const SizedBox(width: 5),
-                                Text(
-                                  config.inviteCode,
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                    color: isDark
-                                        ? AppColors.darkTextPrimary
-                                        : AppColors.textPrimary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
+                    const SizedBox(width: 8),
+                    TextButton.icon(
+                      onPressed: () => context.push('/settings'),
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(72, 48),
+                        backgroundColor: Theme.of(context)
+                            .colorScheme
+                            .surface
+                            .withAlpha(170),
+                        foregroundColor:
+                            Theme.of(context).colorScheme.onSurface,
                       ),
+                      icon: const Icon(CupertinoIcons.gear, size: 18),
+                      label: const Text('设置'),
                     ),
                   ],
                 ),
@@ -181,14 +165,16 @@ class HomeScreen extends ConsumerWidget {
                                   ? AppColors.darkCard.withAlpha(150)
                                   : Colors.white.withAlpha(170),
                               border: Border.all(
-                                color: Colors.white.withAlpha(isDark ? 25 : 230),
+                                color:
+                                    Colors.white.withAlpha(isDark ? 25 : 230),
                                 width: 1.1,
                               ),
                               boxShadow: isDark
                                   ? null
                                   : [
                                       BoxShadow(
-                                        color: AppColors.primaryCoral.withAlpha(24),
+                                        color: AppColors.primaryCoral
+                                            .withAlpha(24),
                                         blurRadius: 28,
                                         spreadRadius: 2,
                                       ),
@@ -244,9 +230,11 @@ class HomeScreen extends ConsumerWidget {
                           ),
                           const SizedBox(height: 4),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 2),
                             decoration: BoxDecoration(
-                              color: AppColors.primaryCoral.withAlpha(isDark ? 45 : 22),
+                              color: AppColors.primaryCoral
+                                  .withAlpha(isDark ? 45 : 22),
                               borderRadius: BorderRadius.circular(999),
                             ),
                             child: Text(
@@ -267,7 +255,9 @@ class HomeScreen extends ConsumerWidget {
                 const SizedBox(height: 10),
                 Text(
                   '约${milestone.sizeName}大小  ·  ${milestone.lengthText}  ·  ${milestone.weightText}',
-                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                      fontSize: 14, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 3),
                 Text(
@@ -284,6 +274,67 @@ class HomeScreen extends ConsumerWidget {
 
                 const SizedBox(height: 14),
 
+                // 常用工具
+                GlassCard(
+                  padding:
+                      const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+                  radius: 24,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _GlassToolButton(
+                              icon: CupertinoIcons.hand_draw,
+                              label: '数胎动',
+                              badge: todayKicks > 0 ? '$todayKicks' : null,
+                              gradient: const [
+                                Color(0xFFFF8BA7),
+                                Color(0xFFEA6B8B)
+                              ],
+                              onTap: () => context.push('/tools/kicks'),
+                            ),
+                          ),
+                          Expanded(
+                            child: _GlassToolButton(
+                              icon: CupertinoIcons.timer,
+                              label: '记宫缩',
+                              gradient: const [
+                                Color(0xFFF6C270),
+                                Color(0xFFE09F46)
+                              ],
+                              onTap: () => context.push('/tools/contractions'),
+                            ),
+                          ),
+                          Expanded(
+                            child: _GlassToolButton(
+                              icon: CupertinoIcons.waveform_path_ecg,
+                              label: '体征曲线',
+                              gradient: const [
+                                Color(0xFF6AD0A8),
+                                Color(0xFF42A883)
+                              ],
+                              onTap: () => context.push('/tools/metrics'),
+                            ),
+                          ),
+                          Expanded(
+                            child: _GlassToolButton(
+                              icon: CupertinoIcons.sparkles,
+                              label: 'AI 助手',
+                              gradient: const [
+                                Color(0xFF8EA8FF),
+                                Color(0xFF5D8BF4)
+                              ],
+                              onTap: () => context.push('/ai-assistant'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
                 // 新增 1：今日健康数据三联毛玻璃卡
                 Row(
                   children: [
@@ -321,19 +372,21 @@ class HomeScreen extends ConsumerWidget {
                 // 新增 2：「能不能吃」毛玻璃搜索条
                 GlassCard(
                   onTap: () => context.push('/food-guide'),
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
                   radius: 16,
-                  child: Row(
+                  child: const Row(
                     children: [
-                      const Icon(CupertinoIcons.search,
+                      Icon(CupertinoIcons.search,
                           size: 16, color: AppColors.primaryCoral),
-                      const SizedBox(width: 8),
-                      const Expanded(
+                      SizedBox(width: 8),
+                      Expanded(
                         child: Text(
-                          '孕期能不能吃？搜螃蟹、咖啡、西瓜、火锅...',
+                          '孕期能不能吃？查食物',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
+                          style: TextStyle(
+                              fontSize: 12.5, color: AppColors.textSecondary),
                         ),
                       ),
                       StatusPill(
@@ -347,59 +400,16 @@ class HomeScreen extends ConsumerWidget {
 
                 const SizedBox(height: 12),
 
-                // 一体化毛玻璃主面板（快捷工具 + 下次产检 + 今日心情症状 + 小满打卡）
                 GlassCard(
                   padding: const EdgeInsets.all(15),
                   radius: 24,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _GlassToolButton(
-                              icon: CupertinoIcons.hand_draw,
-                              label: '数胎动',
-                              badge: todayKicks > 0 ? '$todayKicks' : null,
-                              gradient: const [Color(0xFFFF8BA7), Color(0xFFEA6B8B)],
-                              onTap: () => context.push('/tools/kicks'),
-                            ),
-                          ),
-                          Expanded(
-                            child: _GlassToolButton(
-                              icon: CupertinoIcons.timer,
-                              label: '记宫缩',
-                              gradient: const [Color(0xFFF6C270), Color(0xFFE09F46)],
-                              onTap: () => context.push('/tools/contractions'),
-                            ),
-                          ),
-                          Expanded(
-                            child: _GlassToolButton(
-                              icon: CupertinoIcons.waveform_path_ecg,
-                              label: '体征曲线',
-                              gradient: const [Color(0xFF6AD0A8), Color(0xFF42A883)],
-                              onTap: () => context.push('/tools/metrics'),
-                            ),
-                          ),
-                          Expanded(
-                            child: _GlassToolButton(
-                              icon: CupertinoIcons.sparkles,
-                              label: 'AI 助手',
-                              gradient: const [Color(0xFF8EA8FF), Color(0xFF5D8BF4)],
-                              onTap: () => context.push('/ai-assistant'),
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 12),
-                        child: Divider(height: 1),
-                      ),
-
-                      if (nextCheckup != null)
+                      if (nextCheckup != null) ...[
                         InkWell(
-                          onTap: () => context.push('/checkups/${nextCheckup.id}'),
+                          onTap: () =>
+                              context.push('/checkups/${nextCheckup.id}'),
                           borderRadius: BorderRadius.circular(12),
                           child: Row(
                             children: [
@@ -408,7 +418,8 @@ class HomeScreen extends ConsumerWidget {
                                 height: 38,
                                 alignment: Alignment.center,
                                 decoration: BoxDecoration(
-                                  color: AppColors.primarySoft.withAlpha(isDark ? 35 : 220),
+                                  color: AppColors.primarySoft
+                                      .withAlpha(isDark ? 35 : 220),
                                   borderRadius: BorderRadius.circular(11),
                                 ),
                                 child: Text(
@@ -425,11 +436,13 @@ class HomeScreen extends ConsumerWidget {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Row(
+                                    Wrap(
                                       children: [
                                         const Text('下次产检',
                                             style: TextStyle(
-                                                fontSize: 11, color: AppColors.textSecondary)),
+                                                fontSize: 11,
+                                                color:
+                                                    AppColors.textSecondary)),
                                         if (daysUntilCheckup != null) ...[
                                           const SizedBox(width: 6),
                                           Text(
@@ -451,7 +464,8 @@ class HomeScreen extends ConsumerWidget {
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
-                                          fontSize: 13.5, fontWeight: FontWeight.w600),
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w600),
                                     ),
                                   ],
                                 ),
@@ -461,18 +475,18 @@ class HomeScreen extends ConsumerWidget {
                             ],
                           ),
                         ),
-
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 12),
-                        child: Divider(height: 1),
-                      ),
-
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 12),
+                          child: Divider(height: 1),
+                        ),
+                      ],
                       // 新增 3：今日心情与症状快记
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           const Text('今日状态与症状',
-                              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                              style: TextStyle(
+                                  fontSize: 14, fontWeight: FontWeight.w600)),
                           Text(
                             appState.todayMoods.isEmpty
                                 ? '点击记录'
@@ -489,14 +503,17 @@ class HomeScreen extends ConsumerWidget {
                         children: _moodOptions.map((mood) {
                           final selected = appState.todayMoods.contains(mood);
                           return GestureDetector(
-                            onTap: () => ref.read(bumpAppProvider.notifier).toggleMood(mood),
+                            onTap: () => ref
+                                .read(bumpAppProvider.notifier)
+                                .toggleMood(mood),
                             child: AnimatedContainer(
                               duration: const Duration(milliseconds: 160),
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 10, vertical: 5.5),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 5.5),
                               decoration: BoxDecoration(
                                 color: selected
-                                    ? AppColors.primaryCoral.withAlpha(isDark ? 55 : 26)
+                                    ? AppColors.primaryCoral
+                                        .withAlpha(isDark ? 55 : 26)
                                     : (isDark
                                         ? Colors.white.withAlpha(10)
                                         : Colors.white.withAlpha(165)),
@@ -506,7 +523,8 @@ class HomeScreen extends ConsumerWidget {
                                       ? AppColors.primaryCoral.withAlpha(160)
                                       : (isDark
                                           ? Colors.white.withAlpha(20)
-                                          : const Color(0xFF1B1C22).withAlpha(16)),
+                                          : const Color(0xFF1B1C22)
+                                              .withAlpha(16)),
                                   width: 0.8,
                                 ),
                               ),
@@ -514,7 +532,9 @@ class HomeScreen extends ConsumerWidget {
                                 mood,
                                 style: TextStyle(
                                   fontSize: 11.5,
-                                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                                  fontWeight: selected
+                                      ? FontWeight.w600
+                                      : FontWeight.w500,
                                   color: selected
                                       ? AppColors.primaryCoral
                                       : (isDark
@@ -556,8 +576,8 @@ class HomeScreen extends ConsumerWidget {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             const Text('今日小满打卡',
-                                style:
-                                    TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                                style: TextStyle(
+                                    fontSize: 14, fontWeight: FontWeight.w600)),
                             Text(
                               '$completedHabits / $totalHabits',
                               style: const TextStyle(
@@ -575,15 +595,17 @@ class HomeScreen extends ConsumerWidget {
                           children: appState.todayHabits.entries.map((entry) {
                             final done = entry.value;
                             return GestureDetector(
-                              onTap: () =>
-                                  ref.read(bumpAppProvider.notifier).toggleHabit(entry.key),
+                              onTap: () => ref
+                                  .read(bumpAppProvider.notifier)
+                                  .toggleHabit(entry.key),
                               child: AnimatedContainer(
                                 duration: const Duration(milliseconds: 160),
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 10, vertical: 5.5),
                                 decoration: BoxDecoration(
                                   color: done
-                                      ? AppColors.sageGreen.withAlpha(isDark ? 50 : 26)
+                                      ? AppColors.sageGreen
+                                          .withAlpha(isDark ? 50 : 26)
                                       : (isDark
                                           ? Colors.white.withAlpha(10)
                                           : Colors.white.withAlpha(165)),
@@ -593,7 +615,8 @@ class HomeScreen extends ConsumerWidget {
                                         ? AppColors.sageGreen.withAlpha(150)
                                         : (isDark
                                             ? Colors.white.withAlpha(20)
-                                            : const Color(0xFF1B1C22).withAlpha(16)),
+                                            : const Color(0xFF1B1C22)
+                                                .withAlpha(16)),
                                     width: 0.8,
                                   ),
                                 ),
@@ -614,8 +637,9 @@ class HomeScreen extends ConsumerWidget {
                                       entry.key,
                                       style: TextStyle(
                                         fontSize: 11.5,
-                                        fontWeight:
-                                            done ? FontWeight.w600 : FontWeight.w500,
+                                        fontWeight: done
+                                            ? FontWeight.w600
+                                            : FontWeight.w500,
                                         color: done
                                             ? AppColors.sageGreen
                                             : (isDark
@@ -639,7 +663,8 @@ class HomeScreen extends ConsumerWidget {
                 // 新增 4：住院紧急联系卡快捷入口
                 GlassCard(
                   onTap: () => context.push('/emergency-card'),
-                  padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
                   radius: 20,
                   child: Row(
                     children: [
@@ -661,7 +686,8 @@ class HomeScreen extends ConsumerWidget {
                           children: [
                             const Text('住院紧急联系卡',
                                 style: TextStyle(
-                                    fontSize: 13.5, fontWeight: FontWeight.w600)),
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w600)),
                             const SizedBox(height: 1),
                             Text(
                               config.hospitalName.isEmpty
@@ -670,7 +696,8 @@ class HomeScreen extends ConsumerWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                  fontSize: 11.5, color: AppColors.textSecondary),
+                                  fontSize: 11.5,
+                                  color: AppColors.textSecondary),
                             ),
                           ],
                         ),
@@ -706,7 +733,7 @@ class _MetricMiniGlass extends StatelessWidget {
   Widget build(BuildContext context) {
     return GlassCard(
       onTap: onTap,
-      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
       radius: 16,
       child: Column(
         children: [
@@ -724,7 +751,8 @@ class _MetricMiniGlass extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             label,
-            style: const TextStyle(fontSize: 10.5, color: AppColors.textSecondary),
+            style:
+                const TextStyle(fontSize: 12, color: AppColors.textSecondary),
           ),
         ],
       ),
@@ -783,7 +811,8 @@ class _GlassToolButton extends StatelessWidget {
                   right: -2,
                   top: -2,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                     decoration: BoxDecoration(
                       color: AppColors.textPrimary,
                       borderRadius: BorderRadius.circular(999),
@@ -803,7 +832,7 @@ class _GlassToolButton extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             label,
-            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500),
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
           ),
         ],
       ),
@@ -824,7 +853,8 @@ class _OrbitalProgressPainter extends CustomPainter {
     final rect = Rect.fromCircle(center: center, radius: radius);
 
     final trackPaint = Paint()
-      ..color = isDark ? Colors.white.withAlpha(22) : Colors.white.withAlpha(190)
+      ..color =
+          isDark ? Colors.white.withAlpha(22) : Colors.white.withAlpha(190)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 5.0;
     canvas.drawCircle(center, radius, trackPaint);
