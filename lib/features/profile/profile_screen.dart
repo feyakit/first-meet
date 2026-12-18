@@ -239,7 +239,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
                 // 双列渐变 Bento 资产卡片（待产包 + 孕期日记）
                 FadeSlideIn(
-                  delay: const Duration(milliseconds: 80),
+                  delayMs: 80,
                   child: Row(
                     children: [
                       Expanded(

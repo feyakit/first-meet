@@ -130,15 +130,19 @@ class _ToolsHubScreenState extends ConsumerState<ToolsHubScreen> {
                                     Expanded(
                                       child: Row(
                                         children: [
-                                          const Text(
-                                            '健康数据总览',
-                                            style: TextStyle(
-                                              fontSize: 15,
-                                              fontWeight: FontWeight.w700,
-                                              color: Colors.white,
+                                          const Flexible(
+                                            child: Text(
+                                              '健康数据总览',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontSize: 15,
+                                                fontWeight: FontWeight.w700,
+                                                color: Colors.white,
+                                              ),
                                             ),
                                           ),
-                                          const SizedBox(width: 8),
+                                          const SizedBox(width: 6),
                                           Container(
                                             padding: const EdgeInsets.symmetric(
                                                 horizontal: 8, vertical: 2),
