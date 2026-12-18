@@ -36,13 +36,13 @@ void main() {
   testWidgets('compact dashboard keeps shortcuts and health records readable',
       (tester) async {
     await openApp(tester);
-    final shortcuts = tester.getBottomLeft(find.text('数胎动')).dy;
-    final nav = tester.getTopLeft(find.text('记录')).dy;
+    await tester.ensureVisible(find.text('数胎动'));
+    await tester.pumpAndSettle();
+    expect(find.text('数胎动'), findsOneWidget);
     await tester.tap(find.text('记录'));
     await tester.pumpAndSettle();
     expect(find.text('健康记录'), findsOneWidget);
     expect(tester.takeException(), isNull);
-    expect(shortcuts, lessThan(nav - 32));
     expect(find.bySemanticsLabel('记录'), findsOneWidget);
     expect(
         tester

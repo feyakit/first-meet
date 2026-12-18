@@ -1,9 +1,11 @@
 import 'dart:io';
+import 'dart:math' as math;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
+import '../../core/constants/pregnancy_data.dart';
 import '../../core/models/models.dart';
 import '../../core/services/ai_service.dart';
 import '../../core/services/app_state.dart';
@@ -23,12 +25,61 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
   final _picker = ImagePicker();
   final _aiService = AiService();
   final _noteCtrl = TextEditingController();
+  final _bpdCtrl = TextEditingController();
+  final _hcCtrl = TextEditingController();
+  final _acCtrl = TextEditingController();
+  final _flCtrl = TextEditingController();
   bool _analyzing = false;
 
   @override
   void dispose() {
     _noteCtrl.dispose();
+    _bpdCtrl.dispose();
+    _hcCtrl.dispose();
+    _acCtrl.dispose();
+    _flCtrl.dispose();
     super.dispose();
+  }
+
+  /// Hadlock 医学公式估算胎儿体重 (g)，输入单位为 mm
+  double? _computeHadlockEfw() {
+    final bpd = double.tryParse(_bpdCtrl.text.trim());
+    final hc = double.tryParse(_hcCtrl.text.trim());
+    final ac = double.tryParse(_acCtrl.text.trim());
+    final fl = double.tryParse(_flCtrl.text.trim());
+    if (bpd == null || ac == null || fl == null) return null;
+    if (bpd <= 0 || ac <= 0 || fl <= 0) return null;
+
+    final bpdCm = bpd / 10.0;
+    final acCm = ac / 10.0;
+    final flCm = fl / 10.0;
+
+    final double log10Efw;
+    if (hc != null && hc > 0) {
+      final hcCm = hc / 10.0;
+      log10Efw = 1.3596 +
+          0.0064 * hcCm +
+          0.0424 * acCm +
+          0.174 * flCm +
+          0.00061 * bpdCm * acCm -
+          0.00386 * acCm * flCm;
+    } else {
+      log10Efw = 1.335 -
+          0.0034 * acCm * flCm +
+          0.0316 * bpdCm +
+          0.0457 * acCm +
+          0.1623 * flCm;
+    }
+    final grams = math.pow(10, log10Efw).toDouble();
+    if (grams.isNaN || grams.isInfinite || grams < 50 || grams > 7000) return null;
+    return grams;
+  }
+
+  String? _prepGuideForWeek(int week) {
+    for (final tpl in PregnancyData.defaultCheckupTemplates) {
+      if (tpl['week'] == week) return tpl['prep'] as String?;
+    }
+    return null;
   }
 
   Future<void> _pickReport(CheckupItem item, ImageSource source) async {
@@ -72,6 +123,21 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
     if (mounted) setState(() => _analyzing = false);
   }
 
+  Future<void> _saveUltrasoundToNote(CheckupItem item, double efw) async {
+    final summary =
+        'B超记录：BPD ${_bpdCtrl.text.trim()}mm / HC ${_hcCtrl.text.trim().isEmpty ? "--" : _hcCtrl.text.trim()}mm / AC ${_acCtrl.text.trim()}mm / FL ${_flCtrl.text.trim()}mm → 估重约 ${efw.round()}g (${(efw / 500).toStringAsFixed(2)}斤)';
+    final combined = _noteCtrl.text.trim().isEmpty
+        ? summary
+        : '${_noteCtrl.text.trim()}\n$summary';
+    _noteCtrl.text = combined;
+    await ref.read(bumpAppProvider.notifier).updateCheckup(item.copyWith(note: combined));
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('B 超估重结果已存入本次产检档案')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final checkups = ref.watch(bumpAppProvider).checkups;
@@ -82,14 +148,16 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
     if (_noteCtrl.text.isEmpty && (item.note ?? '').isNotEmpty) {
       _noteCtrl.text = item.note!;
     }
+    final prep = _prepGuideForWeek(item.weekNumber);
+    final efw = _computeHadlockEfw();
 
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(title: Text('孕 ${item.weekNumber} 周产检')),
+      appBar: AppBar(title: Text('孕 ${item.weekNumber} 周产检档案')),
       body: AmbientMeshBackground(
         child: SafeArea(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+            padding: const EdgeInsets.fromLTRB(18, 8, 18, 32),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -102,7 +170,8 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
                           Expanded(
                             child: Text(
                               item.title,
-                              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                              style: const TextStyle(
+                                  fontSize: 17, fontWeight: FontWeight.w700),
                             ),
                           ),
                           CupertinoSwitch(
@@ -117,18 +186,49 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
                       const SizedBox(height: 4),
                       Text(
                         item.isCompleted ? '已完成本次产检' : '待完成（右侧开关可标记完成）',
-                        style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
+                        style: const TextStyle(
+                            fontSize: 11.5, color: AppColors.textSecondary),
                       ),
                       const SizedBox(height: 10),
                       Text(item.description,
                           style: const TextStyle(fontSize: 13, height: 1.5)),
+                      if (prep != null) ...[
+                        const SizedBox(height: 10),
+                        Container(
+                          width: double.infinity,
+                          padding:
+                              const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: AppColors.wheatSoft.withAlpha(200),
+                            borderRadius: BorderRadius.circular(11),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(CupertinoIcons.info_circle,
+                                  size: 15, color: AppColors.wheatGold),
+                              const SizedBox(width: 7),
+                              Expanded(
+                                child: Text(
+                                  '产检前准备：$prep',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: AppColors.textPrimary,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 12),
                       GestureDetector(
                         onTap: () async {
                           final picked = await showDatePicker(
                             context: context,
                             initialDate: item.scheduledDate ?? DateTime.now(),
-                            firstDate: DateTime.now().subtract(const Duration(days: 300)),
+                            firstDate:
+                                DateTime.now().subtract(const Duration(days: 300)),
                             lastDate: DateTime.now().add(const Duration(days: 300)),
                           );
                           if (picked != null) {
@@ -147,6 +247,115 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
                     ],
                   ),
                 ),
+
+                const SizedBox(height: 16),
+                const SectionHeader(title: 'B 超指标与胎儿估重（Hadlock 公式）'),
+                const SizedBox(height: 8),
+                GlassCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        '输入 B 超单数值（单位 mm），自动按医学 Hadlock 公式估算胎儿体重：',
+                        style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _bpdCtrl,
+                              onChanged: (_) => setState(() {}),
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(decimal: true),
+                              decoration: const InputDecoration(
+                                  labelText: 'BPD 双顶径(mm)', isDense: true),
+                            ),
+                          ),
+                          const SizedBox(width: 9),
+                          Expanded(
+                            child: TextField(
+                              controller: _hcCtrl,
+                              onChanged: (_) => setState(() {}),
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(decimal: true),
+                              decoration: const InputDecoration(
+                                  labelText: 'HC 头围(可选)', isDense: true),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 9),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _acCtrl,
+                              onChanged: (_) => setState(() {}),
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(decimal: true),
+                              decoration: const InputDecoration(
+                                  labelText: 'AC 腹围(mm)', isDense: true),
+                            ),
+                          ),
+                          const SizedBox(width: 9),
+                          Expanded(
+                            child: TextField(
+                              controller: _flCtrl,
+                              onChanged: (_) => setState(() {}),
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(decimal: true),
+                              decoration: const InputDecoration(
+                                  labelText: 'FL 股骨长(mm)', isDense: true),
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (efw != null) ...[
+                        const SizedBox(height: 12),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: AppColors.sageSoft.withAlpha(210),
+                            borderRadius: BorderRadius.circular(13),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '胎儿估重约 ${efw.round()} g（${(efw / 500).toStringAsFixed(2)} 斤）',
+                                      style: const TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.sageGreen,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    const Text(
+                                      '误差范围约 ±10%，仅供孕期参考，请以产科医生评估为准',
+                                      style: TextStyle(
+                                          fontSize: 10.5,
+                                          color: AppColors.textSecondary),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: () => _saveUltrasoundToNote(item, efw),
+                                child: const Text('存入档案'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+
                 const SizedBox(height: 16),
                 const SectionHeader(title: '报告存档与 AI 解读'),
                 const SizedBox(height: 8),
@@ -194,8 +403,8 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
                                         height: 100,
                                         color: AppColors.surfaceTint,
                                         alignment: Alignment.center,
-                                        child:
-                                            const Text('已归档', style: TextStyle(fontSize: 11)),
+                                        child: const Text('已归档',
+                                            style: TextStyle(fontSize: 11)),
                                       ),
                               );
                             },
@@ -217,7 +426,8 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
                                   ),
                                 )
                               : const Icon(CupertinoIcons.sparkles, size: 16),
-                          label: Text(_analyzing ? 'AI 正在解读报告...' : 'AI 一键解读最新报告'),
+                          label:
+                              Text(_analyzing ? 'AI 正在解读报告...' : 'AI 一键解读最新报告'),
                         ),
                       ),
                       if (item.aiAnalysis != null) ...[
@@ -239,16 +449,16 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                const SectionHeader(title: '医生嘱咐与备注'),
+                const SectionHeader(title: '医生嘱咐与待问问题'),
                 const SizedBox(height: 8),
                 GlassCard(
                   child: Column(
                     children: [
                       TextField(
                         controller: _noteCtrl,
-                        maxLines: 3,
+                        maxLines: 4,
                         decoration: const InputDecoration(
-                          hintText: '记录医生叮嘱、下次预约号或个人疑问...',
+                          hintText: '记录医生叮嘱、B 超数值或下次进诊室想问医生的问题...',
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -261,11 +471,11 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
                                 .updateCheckup(item.copyWith(note: _noteCtrl.text.trim()));
                             if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('备注已保存')),
+                                const SnackBar(content: Text('产检笔记已保存')),
                               );
                             }
                           },
-                          child: const Text('保存备注'),
+                          child: const Text('保存笔记'),
                         ),
                       ),
                     ],

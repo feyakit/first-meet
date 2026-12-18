@@ -105,7 +105,7 @@ class CheckupsScreen extends ConsumerWidget {
                         Text('产检档案',
                             style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
                         SizedBox(height: 2),
-                        Text('标准产检时间轴 · 支持拍照 AI 解读',
+                        Text('标准产检指南 · B 超估重 · AI 报告解读',
                             style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
                       ],
                     ),
@@ -115,6 +115,45 @@ class CheckupsScreen extends ConsumerWidget {
                           size: 24, color: AppColors.primaryCoral),
                     ),
                   ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                child: GlassCard(
+                  padding: const EdgeInsets.all(13),
+                  radius: 18,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text('产检完成进度',
+                              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                          Text(
+                            '${checkups.where((e) => e.isCompleted).length} / ${checkups.length} 次',
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.sageGreen,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 7),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(999),
+                        child: LinearProgressIndicator(
+                          value: checkups.isEmpty
+                              ? 0
+                              : checkups.where((e) => e.isCompleted).length / checkups.length,
+                          minHeight: 5.5,
+                          backgroundColor: AppColors.sageSoft,
+                          valueColor: const AlwaysStoppedAnimation(AppColors.sageGreen),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               Expanded(
