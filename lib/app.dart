@@ -21,6 +21,28 @@ import 'features/profile/profile_screen.dart';
 import 'features/settings/settings_screen.dart';
 import 'features/tools/tools_hub_screen.dart';
 
+CustomTransitionPage<void> _smoothPage(GoRouterState state, Widget child) {
+  return CustomTransitionPage<void>(
+    key: state.pageKey,
+    child: child,
+    transitionDuration: const Duration(milliseconds: 260),
+    reverseTransitionDuration: const Duration(milliseconds: 220),
+    transitionsBuilder: (context, animation, secondaryAnimation, child) {
+      final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
+      return FadeTransition(
+        opacity: curved,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0.06, 0),
+            end: Offset.zero,
+          ).animate(curved),
+          child: child,
+        ),
+      );
+    },
+  );
+}
+
 class XiaoManApp extends ConsumerWidget {
   const XiaoManApp({super.key});
 
@@ -86,43 +108,49 @@ class XiaoManApp extends ConsumerWidget {
         ),
         GoRoute(
           path: '/checklist-detail',
-          builder: (_, state) => ChecklistAndDiaryScreen(
-            initialTab: int.tryParse(state.uri.queryParameters['tab'] ?? '0') ?? 0,
+          pageBuilder: (_, state) => _smoothPage(
+            state,
+            ChecklistAndDiaryScreen(
+              initialTab: int.tryParse(state.uri.queryParameters['tab'] ?? '0') ?? 0,
+            ),
           ),
         ),
         GoRoute(
           path: '/tools/kicks',
-          builder: (_, __) => const KickCounterScreen(),
+          pageBuilder: (_, state) => _smoothPage(state, const KickCounterScreen()),
         ),
         GoRoute(
           path: '/tools/contractions',
-          builder: (_, __) => const ContractionTimerScreen(),
+          pageBuilder: (_, state) => _smoothPage(state, const ContractionTimerScreen()),
         ),
         GoRoute(
           path: '/tools/metrics',
-          builder: (_, __) => const HealthMetricsScreen(),
+          pageBuilder: (_, state) => _smoothPage(state, const HealthMetricsScreen()),
         ),
         GoRoute(
           path: '/checkups/:id',
-          builder: (_, state) => CheckupDetailScreen(
-            checkupId: state.pathParameters['id']!,
+          pageBuilder: (_, state) => _smoothPage(
+            state,
+            CheckupDetailScreen(
+              checkupId: state.pathParameters['id']!,
+            ),
           ),
         ),
         GoRoute(
           path: '/ai-assistant',
-          builder: (_, __) => const AiAssistantScreen(),
+          pageBuilder: (_, state) => _smoothPage(state, const AiAssistantScreen()),
         ),
         GoRoute(
           path: '/food-guide',
-          builder: (_, __) => const FoodGuideScreen(),
+          pageBuilder: (_, state) => _smoothPage(state, const FoodGuideScreen()),
         ),
         GoRoute(
           path: '/emergency-card',
-          builder: (_, __) => const EmergencyCardScreen(),
+          pageBuilder: (_, state) => _smoothPage(state, const EmergencyCardScreen()),
         ),
         GoRoute(
           path: '/settings',
-          builder: (_, __) => const SettingsScreen(),
+          pageBuilder: (_, state) => _smoothPage(state, const SettingsScreen()),
         ),
       ],
     );

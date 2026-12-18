@@ -1,6 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
+import 'motion_widgets.dart';
 
 /// 全屏弥散光晕背景（类似苹果天气 / 潮汐 / iOS 精品应用通透氛围）
 class AmbientMeshBackground extends StatelessWidget {
@@ -127,13 +128,9 @@ class GlassCard extends StatelessWidget {
     );
 
     if (onTap == null) return content;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(radius),
-        child: content,
-      ),
+    return SpringTap(
+      onTap: onTap,
+      child: content,
     );
   }
 }
