@@ -7,6 +7,7 @@ import '../../core/services/app_state.dart';
 import '../../core/services/app_update_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/bump_card.dart';
+import '../../core/widgets/motion_widgets.dart';
 import '../../core/widgets/update_dialog.dart';
 
 /// Tab 4: 我的（标准母婴 App 个人中心：宝宝档案 + 待产包/日记/紧急卡 + 同步与设置）
@@ -82,68 +83,153 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
                 const SizedBox(height: 14),
 
-                // 宝宝与家庭档案卡
-                GlassCard(
-                  padding: const EdgeInsets.all(16),
-                  radius: 22,
-                  child: Column(
-                    children: [
-                      Row(
+                // 艺术感渐变光晕宝宝与家庭档案 Hero 卡（与首页同源风格）
+                FadeSlideIn(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(26),
+                    child: Container(
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [
+                            Color(0xFFFF8BA7),
+                            Color(0xFFE683B3),
+                            Color(0xFF939BFF),
+                          ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.primaryCoral.withAlpha(60),
+                            blurRadius: 22,
+                            offset: const Offset(0, 10),
+                          ),
+                        ],
+                      ),
+                      child: Stack(
                         children: [
-                          Container(
-                            width: 48,
-                            height: 48,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: AppColors.heroGradient,
-                            ),
-                            child: Text(
-                              config.role == 'dad' ? '爸' : '妈',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 18,
-                                fontWeight: FontWeight.w700,
+                          Positioned(
+                            right: -32,
+                            top: -32,
+                            child: Container(
+                              width: 136,
+                              height: 136,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.white.withAlpha(32),
+                                  width: 20,
+                                ),
                               ),
                             ),
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
+                          Padding(
+                            padding: const EdgeInsets.all(16),
                             child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  '${config.nickname} · ${config.babyNickname}',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                      fontSize: 15.5, fontWeight: FontWeight.w700),
+                                Row(
+                                  children: [
+                                    Container(
+                                      width: 50,
+                                      height: 50,
+                                      alignment: Alignment.center,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: Colors.white.withAlpha(54),
+                                        border: Border.all(
+                                          color: Colors.white.withAlpha(140),
+                                          width: 1.5,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        config.role == 'dad' ? '爸' : '妈',
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 19,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            '${config.nickname} · ${config.babyNickname}',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              fontSize: 16.5,
+                                              fontWeight: FontWeight.w700,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 3),
+                                          Text(
+                                            '孕 ${config.currentWeek} 周+${config.currentDayRemainder} 天 · 距见面 ${config.daysRemaining} 天',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              color: Colors.white.withAlpha(230),
+                                            ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            '预产期 ${DateFormat('yyyy.MM.dd').format(config.dueDate)}',
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              color: Colors.white.withAlpha(195),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  '孕 ${config.currentWeek} 周+${config.currentDayRemainder} 天 · 预产期 ${DateFormat('yyyy.MM.dd').format(config.dueDate)}',
-                                  style: const TextStyle(
-                                      fontSize: 11.5, color: AppColors.textSecondary),
+                                const SizedBox(height: 14),
+                                Container(
+                                  padding: const EdgeInsets.all(3),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withAlpha(42),
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: _HeroRoleTab(
+                                          label: '准妈妈视角',
+                                          selected: config.role != 'dad',
+                                          onTap: () => ref
+                                              .read(bumpAppProvider.notifier)
+                                              .updateConfig(config.copyWith(
+                                                  role: 'mom',
+                                                  nickname: '准妈妈')),
+                                        ),
+                                      ),
+                                      Expanded(
+                                        child: _HeroRoleTab(
+                                          label: '准爸爸视角',
+                                          selected: config.role == 'dad',
+                                          onTap: () => ref
+                                              .read(bumpAppProvider.notifier)
+                                              .updateConfig(config.copyWith(
+                                                  role: 'dad',
+                                                  nickname: '准爸爸')),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ],
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 14),
-                      SoftSegmentedSwitch<String>(
-                        items: const [('mom', '准妈妈视角'), ('dad', '准爸爸视角')],
-                        selected: config.role,
-                        onChanged: (role) {
-                          ref.read(bumpAppProvider.notifier).updateConfig(
-                                config.copyWith(
-                                  role: role,
-                                  nickname: role == 'mom' ? '准妈妈' : '准爸爸',
-                                ),
-                              );
-                        },
-                      ),
-                    ],
+                    ),
                   ),
                 ),
 
@@ -151,40 +237,96 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 const SectionHeader(title: '孕期资产'),
                 const SizedBox(height: 8),
 
-                GlassCard(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-                  radius: 22,
-                  child: Column(
+                // 双列渐变 Bento 资产卡片（待产包 + 孕期日记）
+                FadeSlideIn(
+                  delay: const Duration(milliseconds: 80),
+                  child: Row(
                     children: [
-                      _ProfileMenuRow(
-                        icon: CupertinoIcons.square_list,
-                        iconColor: AppColors.sageGreen,
-                        iconBg: AppColors.sageSoft,
-                        title: '待产包清单',
-                        trailing: '已备 $bagChecked / $bagTotal',
-                        onTap: () => context.push('/checklist-detail'),
+                      Expanded(
+                        child: _ProfileBentoTile(
+                          icon: CupertinoIcons.square_list,
+                          title: '待产包清单',
+                          subtitle: '已备 $bagChecked / $bagTotal 件',
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFF42B893), Color(0xFF3DA68A)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          onTap: () => context.push('/checklist-detail'),
+                        ),
                       ),
-                      const Divider(height: 1),
-                      _ProfileMenuRow(
-                        icon: CupertinoIcons.book,
-                        iconColor: AppColors.primaryCoral,
-                        iconBg: AppColors.primarySoft,
-                        title: '孕期日记',
-                        trailing: '$diaryCount 篇记录',
-                        onTap: () => context.push('/checklist-detail?tab=1'),
-                      ),
-                      const Divider(height: 1),
-                      _ProfileMenuRow(
-                        icon: CupertinoIcons.phone_fill,
-                        iconColor: AppColors.alertRed,
-                        iconBg: AppColors.alertSoft,
-                        title: '住院紧急联系卡',
-                        trailing: config.hospitalName.isEmpty
-                            ? '待完善'
-                            : config.hospitalName,
-                        onTap: () => context.push('/emergency-card'),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _ProfileBentoTile(
+                          icon: CupertinoIcons.book,
+                          title: '孕期日记',
+                          subtitle: '$diaryCount 篇温暖记录',
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFFFF9A6C), Color(0xFFEC6E8D)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          onTap: () => context.push('/checklist-detail?tab=1'),
+                        ),
                       ),
                     ],
+                  ),
+                ),
+
+                const SizedBox(height: 10),
+
+                // 住院紧急联系卡
+                SpringTap(
+                  onTap: () => context.push('/emergency-card'),
+                  child: GlassCard(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 12),
+                    radius: 20,
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 36,
+                          height: 36,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: AppColors.alertSoft,
+                            borderRadius: BorderRadius.circular(11),
+                          ),
+                          child: const Icon(CupertinoIcons.phone_fill,
+                              size: 17, color: AppColors.alertRed),
+                        ),
+                        const SizedBox(width: 12),
+                        const Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '住院紧急联系卡',
+                                style: TextStyle(
+                                    fontSize: 14, fontWeight: FontWeight.w600),
+                              ),
+                              SizedBox(height: 1),
+                              Text(
+                                '血型、过敏史、产检医院与一键拨号',
+                                style: TextStyle(
+                                    fontSize: 11,
+                                    color: AppColors.textSecondary),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Text(
+                          config.hospitalName.isEmpty
+                              ? '待完善'
+                              : config.hospitalName,
+                          style: const TextStyle(
+                              fontSize: 12, color: AppColors.textSecondary),
+                        ),
+                        const SizedBox(width: 4),
+                        const Icon(CupertinoIcons.chevron_right,
+                            size: 14, color: AppColors.textMuted),
+                      ],
+                    ),
                   ),
                 ),
 
@@ -312,6 +454,115 @@ class _ProfileMenuRow extends StatelessWidget {
             const SizedBox(width: 4),
             const Icon(CupertinoIcons.chevron_right,
                 size: 14, color: AppColors.textMuted),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HeroRoleTab extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _HeroRoleTab({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SpringTap(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: selected ? Colors.white : Colors.transparent,
+          borderRadius: BorderRadius.circular(11),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w700,
+            color: selected ? AppColors.primaryCoral : Colors.white,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ProfileBentoTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Gradient gradient;
+  final VoidCallback onTap;
+
+  const _ProfileBentoTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.gradient,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SpringTap(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(15),
+        decoration: BoxDecoration(
+          gradient: gradient,
+          borderRadius: BorderRadius.circular(22),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withAlpha(24),
+              blurRadius: 16,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: Colors.white.withAlpha(52),
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: Icon(icon, size: 18, color: Colors.white),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: Colors.white,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              subtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11.5,
+                color: Colors.white.withAlpha(225),
+              ),
+            ),
           ],
         ),
       ),

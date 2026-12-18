@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +9,7 @@ import '../../core/models/models.dart';
 import '../../core/services/app_state.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/bump_card.dart';
+import '../../core/widgets/motion_widgets.dart';
 
 class CheckupsScreen extends ConsumerWidget {
   const CheckupsScreen({super.key});
@@ -118,43 +120,191 @@ class CheckupsScreen extends ConsumerWidget {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-                child: GlassCard(
-                  padding: const EdgeInsets.all(13),
-                  radius: 18,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text('产检完成进度',
-                              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
-                          Text(
-                            '${checkups.where((e) => e.isCompleted).length} / ${checkups.length} 次',
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.sageGreen,
-                            ),
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                child: Builder(builder: (context) {
+                  final doneCount = checkups.where((e) => e.isCompleted).length;
+                  final totalCount = checkups.length;
+                  final progress = totalCount == 0 ? 0.0 : doneCount / totalCount;
+                  final pending = checkups.where((c) => !c.isCompleted).toList();
+                  final upcoming = pending.where((c) => c.weekNumber >= currentWeek).toList();
+                  final nextItem = upcoming.isNotEmpty
+                      ? upcoming.first
+                      : (pending.isNotEmpty ? pending.first : null);
+
+                  return FadeSlideIn(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(24),
+                      child: Container(
+                        width: double.infinity,
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [
+                              Color(0xFF6B8FF5),
+                              Color(0xFF8C86F2),
+                              Color(0xFFE584B5),
+                            ],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: 7),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(999),
-                        child: LinearProgressIndicator(
-                          value: checkups.isEmpty
-                              ? 0
-                              : checkups.where((e) => e.isCompleted).length / checkups.length,
-                          minHeight: 5.5,
-                          backgroundColor: AppColors.sageSoft,
-                          valueColor: const AlwaysStoppedAnimation(AppColors.sageGreen),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.hazeBlue.withAlpha(60),
+                              blurRadius: 22,
+                              offset: const Offset(0, 10),
+                            ),
+                          ],
+                        ),
+                        child: Stack(
+                          children: [
+                            Positioned(
+                              right: -30,
+                              top: -30,
+                              child: Container(
+                                width: 130,
+                                height: 130,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: Colors.white.withAlpha(30),
+                                    width: 18,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 9, vertical: 3),
+                                          decoration: BoxDecoration(
+                                            color: Colors.white.withAlpha(46),
+                                            borderRadius: BorderRadius.circular(999),
+                                          ),
+                                          child: Text(
+                                            nextItem != null
+                                                ? '下次重点 · 孕 ${nextItem.weekNumber} 周'
+                                                : '全部产检已完成',
+                                            style: const TextStyle(
+                                              fontSize: 10.5,
+                                              color: Colors.white,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Text(
+                                          nextItem?.title ?? '恭喜完成所有产检计划',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w700,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          nextItem?.scheduledDate != null
+                                              ? '预计日期 ${DateFormat('yyyy.MM.dd').format(nextItem!.scheduledDate!)}'
+                                              : '点击下方任意产检查看检查参考与 B 超估重',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 11.5,
+                                            color: Colors.white.withAlpha(220),
+                                          ),
+                                        ),
+                                        if (nextItem != null) ...[
+                                          const SizedBox(height: 10),
+                                          SpringTap(
+                                            onTap: () =>
+                                                context.push('/checkups/${nextItem.id}'),
+                                            child: Container(
+                                              padding: const EdgeInsets.symmetric(
+                                                  horizontal: 11, vertical: 5),
+                                              decoration: BoxDecoration(
+                                                color: Colors.white,
+                                                borderRadius: BorderRadius.circular(999),
+                                              ),
+                                              child: const Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Text(
+                                                    '产检指南 & B超估重',
+                                                    style: TextStyle(
+                                                      fontSize: 11,
+                                                      fontWeight: FontWeight.w700,
+                                                      color: Color(0xFF6B8FF5),
+                                                    ),
+                                                  ),
+                                                  SizedBox(width: 3),
+                                                  Icon(
+                                                    CupertinoIcons.chevron_right,
+                                                    size: 11,
+                                                    color: Color(0xFF6B8FF5),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  TweenAnimationBuilder<double>(
+                                    tween: Tween(begin: 0, end: progress.clamp(0.04, 1.0)),
+                                    duration: const Duration(milliseconds: 550),
+                                    curve: Curves.easeOutCubic,
+                                    builder: (_, val, __) => SizedBox(
+                                      width: 66,
+                                      height: 66,
+                                      child: Stack(
+                                        alignment: Alignment.center,
+                                        children: [
+                                          CustomPaint(
+                                            size: const Size(66, 66),
+                                            painter: _CheckupRingPainter(val),
+                                          ),
+                                          Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Text(
+                                                '$doneCount/$totalCount',
+                                                style: const TextStyle(
+                                                  fontSize: 14,
+                                                  fontWeight: FontWeight.w800,
+                                                  color: Colors.white,
+                                                ),
+                                              ),
+                                              Text(
+                                                '已完成',
+                                                style: TextStyle(
+                                                  fontSize: 9.5,
+                                                  color: Colors.white.withAlpha(220),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ],
-                  ),
-                ),
+                    ),
+                  );
+                }),
               ),
               Expanded(
                 child: ListView.separated(
@@ -166,10 +316,11 @@ class CheckupsScreen extends ConsumerWidget {
                     final isCurrent = !item.isCompleted &&
                         (item.weekNumber >= currentWeek && item.weekNumber <= currentWeek + 3);
 
-                    return GlassCard(
+                    return SpringTap(
                       onTap: () => context.push('/checkups/${item.id}'),
-                      padding: const EdgeInsets.all(14),
-                      radius: 20,
+                      child: GlassCard(
+                        padding: const EdgeInsets.all(14),
+                        radius: 20,
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -291,6 +442,7 @@ class CheckupsScreen extends ConsumerWidget {
                           ),
                         ],
                       ),
+                    ),
                     );
                   },
                 ),
@@ -301,4 +453,38 @@ class CheckupsScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+class _CheckupRingPainter extends CustomPainter {
+  final double progress;
+  _CheckupRingPainter(this.progress);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = (size.width - 8) / 2;
+    final bgPaint = Paint()
+      ..color = Colors.white.withAlpha(55)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 5.5
+      ..strokeCap = StrokeCap.round;
+    canvas.drawCircle(center, radius, bgPaint);
+
+    final fgPaint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 5.5
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius),
+      -math.pi / 2,
+      math.pi * 2 * progress,
+      false,
+      fgPaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _CheckupRingPainter oldDelegate) =>
+      oldDelegate.progress != progress;
 }

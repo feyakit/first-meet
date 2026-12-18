@@ -8,6 +8,7 @@ import '../../core/models/models.dart';
 import '../../core/services/app_state.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/bump_card.dart';
+import '../../core/widgets/motion_widgets.dart';
 
 /// Tab 2: 健康记录中心（常驻 3 项健康总览 + 平滑过渡分段 + IOM 医学参考曲线）
 class ToolsHubScreen extends ConsumerStatefulWidget {
@@ -66,38 +67,171 @@ class _ToolsHubScreenState extends ConsumerState<ToolsHubScreen> {
                 ),
                 const SizedBox(height: 14),
 
-                // 顶部 3 项常驻健康 KPI Bento 条（彻底告别空白感）
-                Row(
-                  children: [
-                    Expanded(
-                      child: _KpiGlassTile(
-                        label: '当前体重',
-                        value: latestWeight != null
-                            ? '${latestWeight.toStringAsFixed(1)}kg'
-                            : '--',
-                        accent: AppColors.sageGreen,
-                        onTap: () => setState(() => _section = 0),
+                // 艺术感渐变光晕健康总览 Hero 卡（与首页同源设计语言）
+                FadeSlideIn(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(26),
+                    child: Container(
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [
+                            Color(0xFF42B893),
+                            Color(0xFF49A8B8),
+                            Color(0xFF6A8FF5),
+                          ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.sageGreen.withAlpha(55),
+                            blurRadius: 22,
+                            offset: const Offset(0, 10),
+                          ),
+                        ],
+                      ),
+                      child: Stack(
+                        children: [
+                          Positioned(
+                            right: -34,
+                            top: -34,
+                            child: Container(
+                              width: 136,
+                              height: 136,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.white.withAlpha(30),
+                                  width: 20,
+                                ),
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            left: -26,
+                            bottom: -42,
+                            child: Container(
+                              width: 112,
+                              height: 112,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: Colors.white.withAlpha(18),
+                              ),
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Row(
+                                        children: [
+                                          const Text(
+                                            '健康数据总览',
+                                            style: TextStyle(
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w700,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 8, vertical: 2),
+                                            decoration: BoxDecoration(
+                                              color: Colors.white.withAlpha(46),
+                                              borderRadius:
+                                                  BorderRadius.circular(999),
+                                            ),
+                                            child: Text(
+                                              '孕 ${config.currentWeek} 周',
+                                              style: const TextStyle(
+                                                fontSize: 10.5,
+                                                color: Colors.white,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    SpringTap(
+                                      onTap: () => context.push('/tools/metrics'),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 10, vertical: 5),
+                                        decoration: BoxDecoration(
+                                          color: Colors.white.withAlpha(52),
+                                          borderRadius:
+                                              BorderRadius.circular(999),
+                                        ),
+                                        child: const Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(CupertinoIcons.add,
+                                                size: 13, color: Colors.white),
+                                            SizedBox(width: 3),
+                                            Text(
+                                              '记体征',
+                                              style: TextStyle(
+                                                fontSize: 11.5,
+                                                color: Colors.white,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 14),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: _HeroKpiPill(
+                                        label: '当前体重',
+                                        value: latestWeight != null
+                                            ? '${latestWeight.toStringAsFixed(1)}kg'
+                                            : '--',
+                                        selected: _section == 0,
+                                        onTap: () =>
+                                            setState(() => _section = 0),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: _HeroKpiPill(
+                                        label: '累计胎动',
+                                        value: '${kicks.length} 次',
+                                        selected: _section == 1,
+                                        onTap: () =>
+                                            setState(() => _section = 1),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: _HeroKpiPill(
+                                        label: '产检完成',
+                                        value:
+                                            '$doneCheckups/${appState.checkups.length}',
+                                        selected: false,
+                                        onTap: () => context.go('/checkups'),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(width: 9),
-                    Expanded(
-                      child: _KpiGlassTile(
-                        label: '累计胎动',
-                        value: '${kicks.length} 次',
-                        accent: AppColors.primaryCoral,
-                        onTap: () => setState(() => _section = 1),
-                      ),
-                    ),
-                    const SizedBox(width: 9),
-                    Expanded(
-                      child: _KpiGlassTile(
-                        label: '产检完成',
-                        value: '$doneCheckups/${appState.checkups.length}',
-                        accent: AppColors.hazeBlue,
-                        onTap: () => context.go('/checkups'),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
 
                 const SizedBox(height: 14),
@@ -508,44 +642,58 @@ class _ToolsHubScreenState extends ConsumerState<ToolsHubScreen> {
   }
 }
 
-class _KpiGlassTile extends StatelessWidget {
+class _HeroKpiPill extends StatelessWidget {
   final String label;
   final String value;
-  final Color accent;
+  final bool selected;
   final VoidCallback onTap;
 
-  const _KpiGlassTile({
+  const _HeroKpiPill({
     required this.label,
     required this.value,
-    required this.accent,
+    required this.selected,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return GlassCard(
+    return SpringTap(
       onTap: onTap,
-      padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 10),
-      radius: 18,
-      child: Column(
-        children: [
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              color: accent,
-              fontFeatures: const [FontFeature.tabularFigures()],
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+        decoration: BoxDecoration(
+          color: Colors.white.withAlpha(selected ? 68 : 34),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: Colors.white.withAlpha(selected ? 160 : 55),
+          ),
+        ),
+        child: Column(
+          children: [
+            Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: Colors.white,
+                fontFeatures: [FontFeature.tabularFigures()],
+              ),
             ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            style: const TextStyle(fontSize: 10.5, color: AppColors.textSecondary),
-          ),
-        ],
+            const SizedBox(height: 2),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 10.5,
+                color: Colors.white.withAlpha(225),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

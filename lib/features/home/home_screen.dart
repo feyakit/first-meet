@@ -53,6 +53,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final actualWeek = config.currentWeek.clamp(4, 40);
     final displayWeek = (_viewingWeek ?? actualWeek).clamp(4, 40);
     final isViewingCurrent = displayWeek == actualWeek;
+    final displayDaysRemaining = isViewingCurrent
+        ? config.daysRemaining
+        : ((40 - displayWeek) * 7).clamp(0, 280);
     final milestone = PregnancyData.milestoneForWeek(displayWeek);
     final isDad = config.role == 'dad';
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -363,7 +366,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                             ),
                                             const SizedBox(height: 6),
                                             Text(
-                                              '距见面还有 ${config.daysRemaining} 天',
+                                              displayDaysRemaining == 0
+                                                  ? '足月预产期，随时准备迎接宝宝'
+                                                  : isViewingCurrent
+                                                      ? '距见面还有 $displayDaysRemaining 天'
+                                                      : '该孕周距见面约 $displayDaysRemaining 天',
                                               style: TextStyle(
                                                 fontSize: 11,
                                                 color:
