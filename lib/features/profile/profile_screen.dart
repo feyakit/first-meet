@@ -4,15 +4,56 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../core/services/app_state.dart';
+import '../../core/services/app_update_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/bump_card.dart';
+import '../../core/widgets/update_dialog.dart';
 
 /// Tab 4: 我的（标准母婴 App 个人中心：宝宝档案 + 待产包/日记/紧急卡 + 同步与设置）
-class ProfileScreen extends ConsumerWidget {
+class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends ConsumerState<ProfileScreen> {
+  String _versionLabel = '';
+  bool _checkingUpdate = false;
+
+  @override
+  void initState() {
+    super.initState();
+    AppUpdateService.getCurrentVersion().then((v) {
+      if (mounted) setState(() => _versionLabel = 'v$v');
+    });
+  }
+
+  Future<void> _handleCheckUpdate() async {
+    if (_checkingUpdate) return;
+    setState(() => _checkingUpdate = true);
+    try {
+      final info = await AppUpdateService.checkForUpdate();
+      if (!mounted) return;
+      if (info.hasUpdate) {
+        await showAppUpdateDialog(context, info);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('当前已是最新版本 v${info.currentVersion}')),
+        );
+      }
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('检查更新失败，请检查网络后重试')),
+      );
+    } finally {
+      if (mounted) setState(() => _checkingUpdate = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final appState = ref.watch(bumpAppProvider);
     final config = appState.config;
     final bagChecked = appState.checklist.where((e) => e.isChecked).length;
@@ -197,6 +238,17 @@ class ProfileScreen extends ConsumerWidget {
                             ),
                           ],
                         ),
+                      ),
+                      const Divider(height: 1),
+                      _ProfileMenuRow(
+                        icon: CupertinoIcons.arrow_down_circle,
+                        iconColor: AppColors.sageGreen,
+                        iconBg: AppColors.sageSoft,
+                        title: '检查在线更新',
+                        trailing: _checkingUpdate
+                            ? '检查中...'
+                            : (_versionLabel.isEmpty ? '查看版本' : _versionLabel),
+                        onTap: _handleCheckUpdate,
                       ),
                     ],
                   ),

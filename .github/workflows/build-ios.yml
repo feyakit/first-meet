@@ -13,6 +13,28 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Resolve version from tag or pubspec
+        id: ver
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            VERSION_TAG="${GITHUB_REF_NAME}"
+            VERSION_NAME="${VERSION_TAG#v}"
+          else
+            RAW_VER=$(grep -E '^version:' pubspec.yaml | head -n1 | awk '{print $2}')
+            VERSION_NAME="${RAW_VER%%+*}"
+            VERSION_TAG="v${VERSION_NAME}"
+          fi
+          IFS='.' read -r MAJOR MINOR PATCH <<< "${VERSION_NAME%%-*}"
+          MAJOR=${MAJOR:-1}
+          MINOR=${MINOR:-0}
+          PATCH=${PATCH:-0}
+          BUILD_NUMBER=$((MAJOR * 10000 + MINOR * 100 + PATCH))
+          IPA_NAME="xiaoman-bump-${VERSION_TAG}-unsigned.ipa"
+          echo "version_tag=${VERSION_TAG}" >> "$GITHUB_OUTPUT"
+          echo "version_name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
+          echo "build_number=${BUILD_NUMBER}" >> "$GITHUB_OUTPUT"
+          echo "ipa_name=${IPA_NAME}" >> "$GITHUB_OUTPUT"
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -27,16 +49,20 @@ jobs:
           flutter test
 
       - name: Build iOS (no codesign)
-        run: flutter build ios --release --no-codesign
+        run: |
+          flutter build ios --release --no-codesign \
+            --build-name="${{ steps.ver.outputs.version_name }}" \
+            --build-number="${{ steps.ver.outputs.build_number }}" \
+            --dart-define="APP_VERSION=${{ steps.ver.outputs.version_name }}"
 
       - name: Package unsigned IPA
         run: |
           mkdir -p build/ios/ipa/Payload
           cp -r build/ios/iphoneos/Runner.app build/ios/ipa/Payload/
-          cd build/ios/ipa && zip -r xiaoman-bump-unsigned.ipa Payload
+          cd build/ios/ipa && zip -r "${{ steps.ver.outputs.ipa_name }}" Payload
 
       - name: Upload Unsigned IPA Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: xiaoman-bump-ios-unsigned-ipa
-          path: build/ios/ipa/xiaoman-bump-unsigned.ipa
+          name: xiaoman-bump-${{ steps.ver.outputs.version_tag }}-ios-unsigned-ipa
+          path: build/ios/ipa/${{ steps.ver.outputs.ipa_name }}

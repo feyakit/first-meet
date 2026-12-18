@@ -5,7 +5,9 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'core/services/app_state.dart';
+import 'core/services/app_update_service.dart';
 import 'core/theme/app_theme.dart';
+import 'core/widgets/update_dialog.dart';
 import 'features/ai_assistant/ai_assistant_screen.dart';
 import 'features/checklist/checklist_and_diary_screen.dart';
 import 'features/checkups/checkup_detail_screen.dart';
@@ -183,10 +185,15 @@ class XiaoManApp extends ConsumerWidget {
   }
 }
 
-class _MainScaffold extends StatelessWidget {
+class _MainScaffold extends StatefulWidget {
   final StatefulNavigationShell navigationShell;
   const _MainScaffold({required this.navigationShell});
 
+  @override
+  State<_MainScaffold> createState() => _MainScaffoldState();
+}
+
+class _MainScaffoldState extends State<_MainScaffold> {
   static const _tabs = [
     (CupertinoIcons.sun_max, CupertinoIcons.sun_max_fill, '孕期'),
     (CupertinoIcons.waveform_path_ecg, CupertinoIcons.waveform_path_ecg, '记录'),
@@ -195,7 +202,27 @@ class _MainScaffold extends StatelessWidget {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkUpdateSilently();
+    });
+  }
+
+  Future<void> _checkUpdateSilently() async {
+    if (!AppUpdateService.shouldRunAutoCheck) return;
+    try {
+      final info = await AppUpdateService.checkForUpdate();
+      if (!mounted || !info.hasUpdate) return;
+      await showAppUpdateDialog(context, info);
+    } catch (_) {
+      // Silent startup check: ignore network/API errors
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final navigationShell = widget.navigationShell;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
       extendBody: true,
