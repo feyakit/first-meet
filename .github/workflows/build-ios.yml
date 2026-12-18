@@ -32,8 +32,12 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Generate launcher icons
-        run: dart run flutter_launcher_icons
+      - name: Convert icon to PNG and generate launcher icons
+        run: |
+          if [ ! -f "assets/icon/app_icon.png" ] && [ -f "assets/icon/app_icon.jpg" ]; then
+            sips -s format png assets/icon/app_icon.jpg --out assets/icon/app_icon.png
+          fi
+          dart run flutter_launcher_icons
 
       - name: Build iOS (no codesign)
         run: flutter build ios --release --no-codesign
