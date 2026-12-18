@@ -27,7 +27,11 @@ class HomeScreen extends ConsumerWidget {
     final isDad = config.role == 'dad';
 
     final upcomingCheckups = appState.checkups.where((c) => !c.isCompleted).toList();
-    final CheckupItem? nextCheckup = upcomingCheckups.isNotEmpty ? upcomingCheckups.first : null;
+    final futureCheckups =
+        upcomingCheckups.where((c) => c.weekNumber >= config.currentWeek).toList();
+    final CheckupItem? nextCheckup = futureCheckups.isNotEmpty
+        ? futureCheckups.first
+        : (upcomingCheckups.isNotEmpty ? upcomingCheckups.first : null);
 
     final todayKicks = appState.kickSessions.where((s) {
       final now = DateTime.now();
@@ -61,32 +65,38 @@ class HomeScreen extends ConsumerWidget {
               // 顶部问候与家庭状态胶囊
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${_greeting()}，${config.nickname}',
-                        style: const TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.3,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${_greeting()}，${config.nickname}',
+                          style: const TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.3,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '小满孕记 · ${config.babyNickname} 的成长第 ${config.gestationalDays} 天',
-                        style: const TextStyle(
-                          color: AppColors.textSecondary,
-                          fontSize: 13,
+                        const SizedBox(height: 2),
+                        Text(
+                          '小满孕记 · ${config.babyNickname} 的成长第 ${config.gestationalDays} 天',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 13,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
+                  const SizedBox(width: 8),
                   GestureDetector(
                     onTap: () => context.push('/settings'),
                     child: StatusPill(
-                      text: isDad ? '准爸爸 · ${config.inviteCode}' : '家庭码 ${config.inviteCode}',
+                      text: isDad ? '准爸爸' : '码 ${config.inviteCode}',
                       textColor: isDad ? AppColors.hazeBlue : AppColors.sageGreen,
                       bgColor: isDad ? AppColors.hazeSoft : AppColors.sageSoft,
                     ),
