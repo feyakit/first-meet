@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -21,8 +22,9 @@ class CheckupsScreen extends ConsumerWidget {
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
       ),
       builder: (ctx) => Padding(
         padding: EdgeInsets.fromLTRB(
@@ -35,7 +37,7 @@ class CheckupsScreen extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('新增产检日程', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            const Text('新增产检日程', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
             const SizedBox(height: 14),
             TextField(
               controller: weekCtrl,
@@ -86,144 +88,177 @@ class CheckupsScreen extends ConsumerWidget {
     final checkups = appState.checkups;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('产检时间轴 & 档案'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.add_circle_outline_rounded),
-            onPressed: () => _showAddCheckup(context, ref),
-          ),
-        ],
-      ),
-      body: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
-        itemCount: checkups.length,
-        separatorBuilder: (_, __) => const SizedBox(height: 12),
-        itemBuilder: (context, index) {
-          final item = checkups[index];
-          final isCurrent = !item.isCompleted &&
-              (item.weekNumber >= currentWeek - 1 && item.weekNumber <= currentWeek + 2);
-
-          return BumpCard(
-            onTap: () => context.push('/checkups/${item.id}'),
-            backgroundColor: isCurrent && Theme.of(context).brightness == Brightness.light
-                ? AppColors.primarySoft
-                : null,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Column(
+      backgroundColor: Colors.transparent,
+      body: AmbientMeshBackground(
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 16, 10),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: item.isCompleted
-                            ? AppColors.sageSoft
-                            : isCurrent
-                                ? AppColors.primaryCoral
-                                : AppColors.hazeSoft,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Text(
-                        '${item.weekNumber}周',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 13,
-                          color: item.isCompleted
-                              ? AppColors.sageGreen
-                              : isCurrent
-                                  ? Colors.white
-                                  : AppColors.hazeBlue,
-                        ),
-                      ),
+                    const Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('产检档案',
+                            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+                        SizedBox(height: 2),
+                        Text('标准产检时间轴 · 支持拍照 AI 解读',
+                            style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                      ],
+                    ),
+                    IconButton(
+                      onPressed: () => _showAddCheckup(context, ref),
+                      icon: const Icon(CupertinoIcons.add_circled,
+                          size: 24, color: AppColors.primaryCoral),
                     ),
                   ],
                 ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
+              ),
+              Expanded(
+                child: ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 96),
+                  itemCount: checkups.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 10),
+                  itemBuilder: (context, index) {
+                    final item = checkups[index];
+                    final isCurrent = !item.isCompleted &&
+                        (item.weekNumber >= currentWeek && item.weekNumber <= currentWeek + 3);
+
+                    return GlassCard(
+                      onTap: () => context.push('/checkups/${item.id}'),
+                      padding: const EdgeInsets.all(14),
+                      radius: 20,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(
+                          Container(
+                            width: 42,
+                            height: 42,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              gradient: isCurrent ? AppColors.heroGradient : null,
+                              color: item.isCompleted
+                                  ? AppColors.sageSoft
+                                  : isCurrent
+                                      ? null
+                                      : AppColors.hazeSoft,
+                              borderRadius: BorderRadius.circular(13),
+                            ),
                             child: Text(
-                              item.title,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 15,
-                              ),
-                            ),
-                          ),
-                          StatusPill(
-                            text: item.isCompleted ? '已完成 ✓' : (isCurrent ? '近期产检' : '待进行'),
-                            textColor: item.isCompleted
-                                ? AppColors.sageGreen
-                                : isCurrent
-                                    ? AppColors.primaryCoral
-                                    : AppColors.textSecondary,
-                            bgColor: item.isCompleted
-                                ? AppColors.sageSoft
-                                : isCurrent
-                                    ? Colors.white
-                                    : AppColors.borderWarm,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      if (item.description.isNotEmpty)
-                        Text(
-                          item.description,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            color: AppColors.textSecondary,
-                            height: 1.4,
-                          ),
-                        ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          if (item.scheduledDate != null)
-                            Text(
-                              '日期：${DateFormat('yyyy-MM-dd').format(item.scheduledDate!)}',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          if (item.reportImagePaths.isNotEmpty) ...[
-                            const SizedBox(width: 10),
-                            Text(
-                              '📷 ${item.reportImagePaths.length}张报告',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: AppColors.primaryCoral,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                          if (item.aiAnalysis != null) ...[
-                            const SizedBox(width: 8),
-                            const Text(
-                              '✨ 已AI解读',
+                              '${item.weekNumber}周',
                               style: TextStyle(
+                                fontWeight: FontWeight.w700,
                                 fontSize: 12,
-                                color: AppColors.sageGreen,
-                                fontWeight: FontWeight.w600,
+                                color: item.isCompleted
+                                    ? AppColors.sageGreen
+                                    : isCurrent
+                                        ? Colors.white
+                                        : AppColors.hazeBlue,
                               ),
                             ),
-                          ],
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        item.title,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 14,
+                                        ),
+                                      ),
+                                    ),
+                                    StatusPill(
+                                      text: item.isCompleted
+                                          ? '已完成'
+                                          : (isCurrent ? '近期' : '待进行'),
+                                      textColor: item.isCompleted
+                                          ? AppColors.sageGreen
+                                          : isCurrent
+                                              ? AppColors.primaryCoral
+                                              : AppColors.textSecondary,
+                                      bgColor: item.isCompleted
+                                          ? AppColors.sageSoft
+                                          : isCurrent
+                                              ? AppColors.primarySoft
+                                              : AppColors.surfaceTint,
+                                    ),
+                                  ],
+                                ),
+                                if (item.description.isNotEmpty) ...[
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    item.description,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: AppColors.textSecondary,
+                                      height: 1.4,
+                                    ),
+                                  ),
+                                ],
+                                const SizedBox(height: 6),
+                                Row(
+                                  children: [
+                                    if (item.scheduledDate != null)
+                                      Text(
+                                        DateFormat('yyyy.MM.dd').format(item.scheduledDate!),
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          color: AppColors.textMuted,
+                                        ),
+                                      ),
+                                    if (item.reportImagePaths.isNotEmpty) ...[
+                                      const SizedBox(width: 10),
+                                      const Icon(CupertinoIcons.photo,
+                                          size: 12, color: AppColors.primaryCoral),
+                                      const SizedBox(width: 3),
+                                      Text(
+                                        '${item.reportImagePaths.length}张报告',
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          color: AppColors.primaryCoral,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
+                                    if (item.aiAnalysis != null) ...[
+                                      const SizedBox(width: 8),
+                                      const Icon(CupertinoIcons.sparkles,
+                                          size: 12, color: AppColors.sageGreen),
+                                      const SizedBox(width: 2),
+                                      const Text(
+                                        '已解读',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          color: AppColors.sageGreen,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
                         ],
                       ),
-                    ],
-                  ),
+                    );
+                  },
                 ),
-              ],
-            ),
-          );
-        },
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

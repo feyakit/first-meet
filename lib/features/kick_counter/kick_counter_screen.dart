@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,8 +18,8 @@ class KickCounterScreen extends ConsumerStatefulWidget {
 }
 
 class _KickCounterScreenState extends ConsumerState<KickCounterScreen> {
-  static const int _sessionDurationSec = 3600; // 1 小时
-  static const int _mergeWindowSec = 300; // 5 分钟内连续胎动合并计 1 次
+  static const int _sessionDurationSec = 3600;
+  static const int _mergeWindowSec = 300;
 
   Timer? _timer;
   DateTime? _startTime;
@@ -91,7 +92,6 @@ class _KickCounterScreenState extends ConsumerState<KickCounterScreen> {
       _reset();
       return;
     }
-
     final session = KickSession(
       id: const Uuid().v4(),
       startTime: _startTime!,
@@ -130,171 +130,186 @@ class _KickCounterScreenState extends ConsumerState<KickCounterScreen> {
     final sessions = ref.watch(bumpAppProvider).kickSessions;
 
     return Scaffold(
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
         title: const Text('数胎动'),
         actions: [
           if (_startTime != null)
-            TextButton(
-              onPressed: _reset,
-              child: const Text('重置'),
-            ),
+            TextButton(onPressed: _reset, child: const Text('重置')),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
-        child: Column(
-          children: [
-            BumpCard(
-              child: Column(
-                children: [
-                  Text(
-                    _startTime == null ? '点击下方大按钮开始 1 小时计时' : '剩余时间 ${_formatCountdown(_remainingSec)}',
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 22),
-                  GestureDetector(
-                    onTap: _recordTap,
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 160),
-                      width: 170,
-                      height: 170,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFFF0A28A), AppColors.primaryCoral],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
+      body: AmbientMeshBackground(
+        child: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+            child: Column(
+              children: [
+                GlassCard(
+                  padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 20),
+                  radius: 26,
+                  child: Column(
+                    children: [
+                      Text(
+                        _startTime == null
+                            ? '轻触中央光球开始 1 小时计时'
+                            : '剩余时间  ${_formatCountdown(_remainingSec)}',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.textSecondary,
+                          fontFeatures: [FontFeature.tabularFigures()],
                         ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.primaryCoral.withAlpha(80),
-                            blurRadius: 24,
-                            offset: const Offset(0, 10),
-                          ),
-                        ],
                       ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Text('👣', style: TextStyle(fontSize: 34)),
-                          const SizedBox(height: 4),
-                          Text(
-                            '$_effectiveCount',
-                            style: const TextStyle(
-                              fontSize: 42,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.white,
-                              height: 1.1,
-                            ),
-                          ),
-                          const Text(
-                            '有效次数 · 点一下',
-                            style: TextStyle(color: Colors.white, fontSize: 12),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    '总点击 ${_taps.length} 次（5 分钟内连续胎动自动合并计 1 次）',
-                    style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
-                  ),
-                  if (_startTime != null) ...[
-                    const SizedBox(height: 18),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton(
-                            onPressed: _togglePause,
-                            child: Text(_isRunning ? '暂停' : '继续'),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: FilledButton(
-                            onPressed: _finishAndSave,
-                            child: const Text('结束并保存'),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(height: 20),
-            const SectionHeader(title: '历史胎动记录'),
-            const SizedBox(height: 8),
-            if (sessions.isEmpty)
-              const BumpCard(
-                child: Text(
-                  '还没有胎动记录。建议孕 28 周后每天早、中、晚各数 1 小时，每小时有效胎动 3~5 次以上通常为正常。',
-                  style: TextStyle(color: AppColors.textSecondary, height: 1.5),
-                ),
-              )
-            else
-              ...sessions.map(
-                (s) => Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: BumpCard(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 46,
-                          height: 46,
-                          alignment: Alignment.center,
+                      const SizedBox(height: 22),
+                      GestureDetector(
+                        onTap: _recordTap,
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 160),
+                          width: 158,
+                          height: 158,
                           decoration: BoxDecoration(
-                            color: s.effectiveCount >= 3
-                                ? AppColors.sageSoft
-                                : AppColors.alertSoft,
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: Text(
-                            '${s.effectiveCount}次',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w800,
-                              color: s.effectiveCount >= 3
-                                  ? AppColors.sageGreen
-                                  : AppColors.alertRed,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                DateFormat('MM月dd日 HH:mm').format(s.startTime),
-                                style: const TextStyle(fontWeight: FontWeight.w700),
+                            shape: BoxShape.circle,
+                            gradient: AppColors.heroGradient,
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppColors.primaryCoral.withAlpha(85),
+                                blurRadius: 28,
+                                offset: const Offset(0, 10),
                               ),
-                              const SizedBox(height: 2),
+                            ],
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(CupertinoIcons.hand_draw, color: Colors.white, size: 24),
+                              const SizedBox(height: 4),
                               Text(
-                                '总点击 ${s.totalTaps} 次 · 用时 ${s.endTime.difference(s.startTime).inMinutes} 分钟',
+                                '$_effectiveCount',
                                 style: const TextStyle(
-                                    fontSize: 12, color: AppColors.textSecondary),
+                                  fontSize: 44,
+                                  fontWeight: FontWeight.w300,
+                                  color: Colors.white,
+                                  height: 1.05,
+                                ),
+                              ),
+                              Text(
+                                '有效次数 · 点一下',
+                                style: TextStyle(
+                                  color: Colors.white.withAlpha(230),
+                                  fontSize: 11,
+                                ),
                               ),
                             ],
                           ),
                         ),
-                        IconButton(
-                          icon: const Icon(Icons.delete_outline_rounded, size: 20),
-                          color: AppColors.textSecondary,
-                          onPressed: () =>
-                              ref.read(bumpAppProvider.notifier).deleteKickSession(s.id),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        '总点击 ${_taps.length} 次 · 5 分钟内连续胎动自动合并计 1 次',
+                        style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
+                      ),
+                      if (_startTime != null) ...[
+                        const SizedBox(height: 18),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: _togglePause,
+                                child: Text(_isRunning ? '暂停' : '继续'),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: FilledButton(
+                                onPressed: _finishAndSave,
+                                child: const Text('结束并保存'),
+                              ),
+                            ),
+                          ],
                         ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 20),
+                const SectionHeader(title: '历史胎动记录'),
+                const SizedBox(height: 8),
+                if (sessions.isEmpty)
+                  const GlassCard(
+                    child: Text(
+                      '还没有胎动记录。建议孕 28 周后每天早、中、晚各数 1 小时，每小时有效胎动 3~5 次以上通常为正常。',
+                      style: TextStyle(
+                          fontSize: 12.5, color: AppColors.textSecondary, height: 1.55),
+                    ),
+                  )
+                else
+                  GlassCard(
+                    padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 16),
+                    child: Column(
+                      children: [
+                        for (int i = 0; i < sessions.length; i++) ...[
+                          if (i > 0) const Divider(height: 1),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 42,
+                                  height: 42,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: sessions[i].effectiveCount >= 3
+                                        ? AppColors.sageSoft
+                                        : AppColors.alertSoft,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Text(
+                                    '${sessions[i].effectiveCount}次',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                      color: sessions[i].effectiveCount >= 3
+                                          ? AppColors.sageGreen
+                                          : AppColors.alertRed,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        DateFormat('MM.dd HH:mm').format(sessions[i].startTime),
+                                        style: const TextStyle(
+                                            fontSize: 13.5, fontWeight: FontWeight.w600),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        '总点击 ${sessions[i].totalTaps} 次 · 用时 ${sessions[i].endTime.difference(sessions[i].startTime).inMinutes} 分钟',
+                                        style: const TextStyle(
+                                            fontSize: 11.5, color: AppColors.textSecondary),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                IconButton(
+                                  icon: const Icon(CupertinoIcons.trash, size: 17),
+                                  color: AppColors.textMuted,
+                                  onPressed: () => ref
+                                      .read(bumpAppProvider.notifier)
+                                      .deleteKickSession(sessions[i].id),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
-                ),
-              ),
-          ],
+              ],
+            ),
+          ),
         ),
       ),
     );

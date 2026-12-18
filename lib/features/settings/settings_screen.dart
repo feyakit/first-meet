@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -79,7 +80,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (!mounted) return;
     setState(() => _syncing = false);
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(err ?? '已上传最新孕期数据到云端，伴侣可点击拉取同步 ✅')),
+      SnackBar(content: Text(err ?? '已上传最新孕期数据到云端，伴侣可点击拉取同步')),
     );
   }
 
@@ -90,7 +91,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (!mounted) return;
     setState(() => _syncing = false);
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(err ?? '已从云端拉取伴侣最新数据 ✅')),
+      SnackBar(content: Text(err ?? '已从云端拉取伴侣最新数据')),
     );
   }
 
@@ -99,35 +100,29 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final config = ref.watch(bumpAppProvider).config;
 
     return Scaffold(
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
-        title: const Text('设置 · 双人同步与自定义 AI'),
+        title: const Text('设置与同步'),
         actions: [
           TextButton(onPressed: _saveSettings, child: const Text('保存')),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 10, 20, 32),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // 角色与外观
-            const SectionHeader(title: '👤 角色与外观'),
-            const SizedBox(height: 8),
-            BumpCard(
-              child: Column(
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      body: AmbientMeshBackground(
+        child: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SectionHeader(title: '身份与外观'),
+                const SizedBox(height: 8),
+                GlassCard(
+                  child: Column(
                     children: [
-                      const Text('当前视角', style: TextStyle(fontWeight: FontWeight.w600)),
-                      SegmentedButton<String>(
-                        segments: const [
-                          ButtonSegment(value: 'mom', label: Text('准妈妈')),
-                          ButtonSegment(value: 'dad', label: Text('准爸爸')),
-                        ],
-                        selected: {config.role},
-                        onSelectionChanged: (s) {
-                          final role = s.first;
+                      SoftSegmentedSwitch<String>(
+                        items: const [('mom', '准妈妈视角'), ('dad', '准爸爸视角')],
+                        selected: config.role,
+                        onChanged: (role) {
                           ref.read(bumpAppProvider.notifier).updateConfig(
                                 config.copyWith(
                                   role: role,
@@ -136,170 +131,209 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               );
                         },
                       ),
-                    ],
-                  ),
-                  const Divider(height: 22),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('夜间深色模式'),
-                    subtitle: const Text('夜里数胎动、记宫缩更护眼'),
-                    value: config.darkMode,
-                    onChanged: (v) => ref
-                        .read(bumpAppProvider.notifier)
-                        .updateConfig(config.copyWith(darkMode: v)),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 18),
-
-            // 自定义大模型配置
-            const SectionHeader(title: '✨ 自定义 AI 大模型（OpenAI 兼容）'),
-            const SizedBox(height: 8),
-            BumpCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    '一键填入常用预设（支持任意兼容 OpenAI 接口的中转站）：',
-                    style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
-                    children: [
-                      ActionChip(
-                        label: const Text('OpenAI'),
-                        onPressed: () => _applyAiPreset(
-                          'https://api.openai.com/v1',
-                          'gpt-4o-mini',
-                        ),
-                      ),
-                      ActionChip(
-                        label: const Text('Gemini'),
-                        onPressed: () => _applyAiPreset(
-                          'https://generativelanguage.googleapis.com/v1beta/openai',
-                          'gemini-2.5-flash',
-                        ),
-                      ),
-                      ActionChip(
-                        label: const Text('DeepSeek'),
-                        onPressed: () => _applyAiPreset(
-                          'https://api.deepseek.com/v1',
-                          'deepseek-chat',
-                        ),
-                      ),
-                      ActionChip(
-                        label: const Text('通义千问'),
-                        onPressed: () => _applyAiPreset(
-                          'https://dashscope.aliyuncs.com/compatible-mode/v1',
-                          'qwen-vl-plus',
-                        ),
+                      const Divider(height: 22),
+                      Row(
+                        children: [
+                          const Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('夜间深色模式',
+                                    style: TextStyle(
+                                        fontSize: 13.5, fontWeight: FontWeight.w600)),
+                                SizedBox(height: 2),
+                                Text('夜里数胎动、记宫缩更护眼',
+                                    style: TextStyle(
+                                        fontSize: 11.5, color: AppColors.textSecondary)),
+                              ],
+                            ),
+                          ),
+                          CupertinoSwitch(
+                            value: config.darkMode,
+                            activeTrackColor: AppColors.primaryCoral,
+                            onChanged: (v) => ref
+                                .read(bumpAppProvider.notifier)
+                                .updateConfig(config.copyWith(darkMode: v)),
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _aiBaseUrlCtrl,
-                    decoration: const InputDecoration(labelText: 'API Base URL'),
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: _aiModelCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Model 模型名',
-                      helperText: '如需拍照解读产检单，请选择支持视觉识图的模型',
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: _aiApiKeyCtrl,
-                    obscureText: true,
-                    decoration: const InputDecoration(labelText: 'API Key'),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 18),
-
-            // Supabase 双人云同步
-            const SectionHeader(title: '☁️ 夫妻双人云同步（Supabase）'),
-            const SizedBox(height: 8),
-            BumpCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    '夫妻双方在安卓和 iOS 填入相同的家庭邀请码与 Supabase 配置，即可随时上传/拉取同步全部孕期记录。',
-                    style: TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.5),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _inviteCtrl,
-                    decoration: const InputDecoration(labelText: '家庭邀请码（如 XIAOMAN）'),
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: _supabaseUrlCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Supabase Project URL',
-                      hintText: 'https://xxxx.supabase.co',
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: _supabaseKeyCtrl,
-                    obscureText: true,
-                    decoration: const InputDecoration(labelText: 'Supabase Anon Key'),
-                  ),
-                  const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: FilledButton.icon(
-                          onPressed: _syncing ? null : _pushCloud,
-                          icon: const Icon(Icons.cloud_upload_outlined, size: 18),
-                          label: const Text('上传同步'),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: _syncing ? null : _pullCloud,
-                          icon: const Icon(Icons.cloud_download_outlined, size: 18),
-                          label: const Text('拉取伴侣数据'),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 18),
-
-            // 数据备份
-            const SectionHeader(title: '📦 数据备份'),
-            const SizedBox(height: 8),
-            BumpCard(
-              child: SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: () async {
-                    final jsonStr = ref.read(bumpAppProvider.notifier).exportAllAsJson();
-                    await Clipboard.setData(ClipboardData(text: jsonStr));
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('已将全部孕期数据 JSON 复制到剪贴板')),
-                      );
-                    }
-                  },
-                  icon: const Icon(Icons.copy_all_rounded, size: 18),
-                  label: const Text('复制全部数据备份 (JSON)'),
                 ),
-              ),
+                const SizedBox(height: 18),
+
+                const SectionHeader(title: '自定义 AI 大模型（OpenAI 兼容）'),
+                const SizedBox(height: 8),
+                GlassCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: [
+                          _PresetPill(
+                            label: 'OpenAI',
+                            onTap: () =>
+                                _applyAiPreset('https://api.openai.com/v1', 'gpt-4o-mini'),
+                          ),
+                          _PresetPill(
+                            label: 'Gemini',
+                            onTap: () => _applyAiPreset(
+                              'https://generativelanguage.googleapis.com/v1beta/openai',
+                              'gemini-2.5-flash',
+                            ),
+                          ),
+                          _PresetPill(
+                            label: 'DeepSeek',
+                            onTap: () => _applyAiPreset(
+                                'https://api.deepseek.com/v1', 'deepseek-chat'),
+                          ),
+                          _PresetPill(
+                            label: '通义千问',
+                            onTap: () => _applyAiPreset(
+                              'https://dashscope.aliyuncs.com/compatible-mode/v1',
+                              'qwen-vl-plus',
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: _aiBaseUrlCtrl,
+                        decoration:
+                            const InputDecoration(labelText: 'API Base URL', isDense: true),
+                      ),
+                      const SizedBox(height: 9),
+                      TextField(
+                        controller: _aiModelCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'Model 模型名',
+                          helperText: '拍照解读产检单请选择支持视觉识图的模型',
+                          helperStyle: TextStyle(fontSize: 11),
+                          isDense: true,
+                        ),
+                      ),
+                      const SizedBox(height: 9),
+                      TextField(
+                        controller: _aiApiKeyCtrl,
+                        obscureText: true,
+                        decoration: const InputDecoration(labelText: 'API Key', isDense: true),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 18),
+
+                const SectionHeader(title: '夫妻双人云同步（Supabase）'),
+                const SizedBox(height: 8),
+                GlassCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        '夫妻双方在安卓和 iOS 填入相同同步码与 Supabase 配置，即可随时上传/拉取同步全部孕期记录。',
+                        style: TextStyle(
+                            fontSize: 11.5, color: AppColors.textSecondary, height: 1.5),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: _inviteCtrl,
+                        decoration:
+                            const InputDecoration(labelText: '家庭同步码', isDense: true),
+                      ),
+                      const SizedBox(height: 9),
+                      TextField(
+                        controller: _supabaseUrlCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'Supabase Project URL',
+                          hintText: 'https://xxxx.supabase.co',
+                          isDense: true,
+                        ),
+                      ),
+                      const SizedBox(height: 9),
+                      TextField(
+                        controller: _supabaseKeyCtrl,
+                        obscureText: true,
+                        decoration:
+                            const InputDecoration(labelText: 'Supabase Anon Key', isDense: true),
+                      ),
+                      const SizedBox(height: 14),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: FilledButton.icon(
+                              onPressed: _syncing ? null : _pushCloud,
+                              icon: const Icon(CupertinoIcons.cloud_upload, size: 16),
+                              label: const Text('上传同步', style: TextStyle(fontSize: 13.5)),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: _syncing ? null : _pullCloud,
+                              icon: const Icon(CupertinoIcons.cloud_download, size: 16),
+                              label: const Text('拉取数据', style: TextStyle(fontSize: 13.5)),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 18),
+
+                const SectionHeader(title: '数据备份'),
+                const SizedBox(height: 8),
+                GlassCard(
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: () async {
+                        final jsonStr = ref.read(bumpAppProvider.notifier).exportAllAsJson();
+                        await Clipboard.setData(ClipboardData(text: jsonStr));
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('已复制全部孕期数据 JSON 到剪贴板')),
+                          );
+                        }
+                      },
+                      icon: const Icon(CupertinoIcons.doc_on_clipboard, size: 16),
+                      label: const Text('复制全部数据备份 (JSON)', style: TextStyle(fontSize: 13.5)),
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PresetPill extends StatelessWidget {
+  final String label;
+  final VoidCallback onTap;
+  const _PresetPill({required this.label, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5.5),
+        decoration: BoxDecoration(
+          color: AppColors.primarySoft.withAlpha(190),
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Text(
+          label,
+          style: const TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w600,
+            color: AppColors.primaryCoral,
+          ),
         ),
       ),
     );

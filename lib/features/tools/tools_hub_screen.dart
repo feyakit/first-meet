@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -13,111 +14,121 @@ class ToolsHubScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final appState = ref.watch(bumpAppProvider);
     final latestKick = appState.kickSessions.isNotEmpty ? appState.kickSessions.first : null;
-    final latestWeight = appState.healthMetrics
-        .where((m) => m.metricType == 'weight')
-        .toList();
+    final latestWeight =
+        appState.healthMetrics.where((m) => m.metricType == 'weight').toList();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('记录与工具')),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: 1.15,
+      backgroundColor: Colors.transparent,
+      body: AmbientMeshBackground(
+        child: SafeArea(
+          bottom: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 96),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _ToolGridCard(
-                  icon: Icons.touch_app_outlined,
-                  iconColor: AppColors.primaryCoral,
-                  accentBg: AppColors.primarySoft,
-                  title: '数胎动',
-                  subtitle: '1小时计时 · 自动合并',
-                  onTap: () => context.push('/tools/kicks'),
+                const Text(
+                  '记录与工具',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
                 ),
-                _ToolGridCard(
-                  icon: Icons.timer_outlined,
-                  iconColor: AppColors.wheatGold,
-                  accentBg: AppColors.wheatSoft,
-                  title: '宫缩计时',
-                  subtitle: '5-1-1 临产规律提醒',
-                  onTap: () => context.push('/tools/contractions'),
+                const SizedBox(height: 2),
+                const Text(
+                  '高频孕期小工具，一触即达',
+                  style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
                 ),
-                _ToolGridCard(
-                  icon: Icons.show_chart_rounded,
-                  iconColor: AppColors.sageGreen,
-                  accentBg: AppColors.sageSoft,
-                  title: '体征曲线',
-                  subtitle: '体重 · 血糖 · 血压',
-                  onTap: () => context.push('/tools/metrics'),
+                const SizedBox(height: 16),
+                GridView.count(
+                  crossAxisCount: 2,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  mainAxisSpacing: 12,
+                  crossAxisSpacing: 12,
+                  childAspectRatio: 1.2,
+                  children: [
+                    _GlassToolCard(
+                      icon: CupertinoIcons.hand_draw,
+                      gradient: const [Color(0xFFFF8BA7), Color(0xFFEA6B8B)],
+                      title: '数胎动',
+                      subtitle: '1小时计时 · 自动合并',
+                      onTap: () => context.push('/tools/kicks'),
+                    ),
+                    _GlassToolCard(
+                      icon: CupertinoIcons.timer,
+                      gradient: const [Color(0xFFF6C270), Color(0xFFE09F46)],
+                      title: '宫缩计时',
+                      subtitle: '5-1-1 临产规律提醒',
+                      onTap: () => context.push('/tools/contractions'),
+                    ),
+                    _GlassToolCard(
+                      icon: CupertinoIcons.waveform_path_ecg,
+                      gradient: const [Color(0xFF6AD0A8), Color(0xFF42A883)],
+                      title: '体征曲线',
+                      subtitle: '体重 · 血糖 · 血压',
+                      onTap: () => context.push('/tools/metrics'),
+                    ),
+                    _GlassToolCard(
+                      icon: CupertinoIcons.sparkles,
+                      gradient: const [Color(0xFF8EA8FF), Color(0xFF5D8BF4)],
+                      title: 'AI 孕期助手',
+                      subtitle: '饮食禁忌 · 症状科普',
+                      onTap: () => context.push('/ai-assistant'),
+                    ),
+                  ],
                 ),
-                _ToolGridCard(
-                  icon: Icons.auto_awesome_outlined,
-                  iconColor: AppColors.hazeBlue,
-                  accentBg: AppColors.hazeSoft,
-                  title: 'AI 孕期助手',
-                  subtitle: '饮食禁忌 · 症状科普',
-                  onTap: () => context.push('/ai-assistant'),
+                const SizedBox(height: 18),
+                const SectionHeader(title: '近期记录'),
+                const SizedBox(height: 8),
+                GlassCard(
+                  padding: const EdgeInsets.all(16),
+                  radius: 22,
+                  child: Column(
+                    children: [
+                      _SummaryRow(
+                        icon: CupertinoIcons.hand_draw,
+                        iconColor: AppColors.primaryCoral,
+                        label: '最近一次胎动',
+                        value: latestKick == null
+                            ? '暂无记录'
+                            : '${latestKick.effectiveCount} 次 · ${DateFormat('MM.dd HH:mm').format(latestKick.startTime)}',
+                      ),
+                      const Divider(height: 22),
+                      _SummaryRow(
+                        icon: CupertinoIcons.waveform_path_ecg,
+                        iconColor: AppColors.sageGreen,
+                        label: '最近一次体重',
+                        value: latestWeight.isEmpty
+                            ? '暂无记录'
+                            : '${latestWeight.first.valuePrimary.toStringAsFixed(1)} kg · ${DateFormat('MM.dd').format(latestWeight.first.recordedAt)}',
+                      ),
+                      const Divider(height: 22),
+                      _SummaryRow(
+                        icon: CupertinoIcons.timer,
+                        iconColor: AppColors.wheatGold,
+                        label: '已记录宫缩',
+                        value: '${appState.contractionLogs.length} 次',
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
-            const SizedBox(height: 20),
-            const SectionHeader(title: '近期记录'),
-            const SizedBox(height: 8),
-            BumpCard(
-              child: Column(
-                children: [
-                  _SummaryRow(
-                    icon: Icons.touch_app_outlined,
-                    iconColor: AppColors.primaryCoral,
-                    label: '最近一次胎动',
-                    value: latestKick == null
-                        ? '暂无记录'
-                        : '${latestKick.effectiveCount} 次 (${DateFormat('MM.dd HH:mm').format(latestKick.startTime)})',
-                  ),
-                  const Divider(height: 22),
-                  _SummaryRow(
-                    icon: Icons.monitor_weight_outlined,
-                    iconColor: AppColors.sageGreen,
-                    label: '最近一次体重',
-                    value: latestWeight.isEmpty
-                        ? '暂无记录'
-                        : '${latestWeight.first.valuePrimary.toStringAsFixed(1)} kg (${DateFormat('MM.dd').format(latestWeight.first.recordedAt)})',
-                  ),
-                  const Divider(height: 22),
-                  _SummaryRow(
-                    icon: Icons.timer_outlined,
-                    iconColor: AppColors.wheatGold,
-                    label: '已记录宫缩',
-                    value: '${appState.contractionLogs.length} 次',
-                  ),
-                ],
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _ToolGridCard extends StatelessWidget {
+class _GlassToolCard extends StatelessWidget {
   final IconData icon;
-  final Color iconColor;
-  final Color accentBg;
+  final List<Color> gradient;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
 
-  const _ToolGridCard({
+  const _GlassToolCard({
     required this.icon,
-    required this.iconColor,
-    required this.accentBg,
+    required this.gradient,
     required this.title,
     required this.subtitle,
     required this.onTap,
@@ -125,32 +136,45 @@ class _ToolGridCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return BumpCard(
+    return GlassCard(
       onTap: onTap,
       padding: const EdgeInsets.all(15),
+      radius: 22,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Container(
-            width: 42,
-            height: 42,
+            width: 40,
+            height: 40,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: isDark ? AppColors.darkBorder : accentBg,
-              borderRadius: BorderRadius.circular(13),
+              shape: BoxShape.circle,
+              gradient: LinearGradient(
+                colors: gradient,
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: gradient.last.withAlpha(60),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
             ),
-            child: Icon(icon, size: 20, color: iconColor),
+            child: Icon(icon, size: 19, color: Colors.white),
           ),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-              const SizedBox(height: 3),
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14.5)),
+              const SizedBox(height: 2),
               Text(
                 subtitle,
-                style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
               ),
             ],
           ),
@@ -177,11 +201,11 @@ class _SummaryRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icon, size: 17, color: iconColor),
+        Icon(icon, size: 16, color: iconColor),
         const SizedBox(width: 10),
-        Text(label, style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+        Text(label, style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
         const Spacer(),
-        Text(value, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+        Text(value, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
       ],
     );
   }

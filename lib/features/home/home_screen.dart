@@ -143,12 +143,12 @@ class HomeScreen extends ConsumerWidget {
                   ],
                 ),
 
-                const SizedBox(height: 22),
+                const SizedBox(height: 18),
 
                 // 开放式呼吸感主视觉（无沉重方块，悬浮于弥散光晕之上）
                 SizedBox(
-                  width: 196,
-                  height: 196,
+                  width: 194,
+                  height: 194,
                   child: Stack(
                     alignment: Alignment.center,
                     children: [
@@ -157,8 +157,8 @@ class HomeScreen extends ConsumerWidget {
                         child: BackdropFilter(
                           filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
                           child: Container(
-                            width: 168,
-                            height: 168,
+                            width: 174,
+                            height: 174,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               color: isDark

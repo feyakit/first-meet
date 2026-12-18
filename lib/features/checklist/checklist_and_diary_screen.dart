@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -16,7 +17,7 @@ class ChecklistAndDiaryScreen extends ConsumerStatefulWidget {
 }
 
 class _ChecklistAndDiaryScreenState extends ConsumerState<ChecklistAndDiaryScreen> {
-  int _tabIndex = 0; // 0: 待产包清单, 1: 孕期日记
+  int _tabIndex = 0;
   String _selectedCategory = 'all';
 
   static const _categories = {
@@ -35,8 +36,9 @@ class _ChecklistAndDiaryScreenState extends ConsumerState<ChecklistAndDiaryScree
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
       ),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setModalState) => Padding(
@@ -51,13 +53,13 @@ class _ChecklistAndDiaryScreenState extends ConsumerState<ChecklistAndDiaryScree
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text('添加待产包物品',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
               const SizedBox(height: 12),
               Wrap(
                 spacing: 8,
                 children: ['docs', 'mom', 'baby', 'dad']
                     .map((k) => ChoiceChip(
-                          label: Text(_categories[k]!),
+                          label: Text(_categories[k]!, style: const TextStyle(fontSize: 12)),
                           selected: cat == k,
                           onSelected: (_) => setModalState(() => cat = k),
                         ))
@@ -106,8 +108,9 @@ class _ChecklistAndDiaryScreenState extends ConsumerState<ChecklistAndDiaryScree
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
       ),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setModalState) => Padding(
@@ -122,7 +125,7 @@ class _ChecklistAndDiaryScreenState extends ConsumerState<ChecklistAndDiaryScree
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text('写一篇孕期日记',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
               const SizedBox(height: 12),
               TextField(
                 controller: contentCtrl,
@@ -131,20 +134,14 @@ class _ChecklistAndDiaryScreenState extends ConsumerState<ChecklistAndDiaryScree
                 decoration: const InputDecoration(hintText: '记录今天的心情、胎动瞬间或孕肚变化...'),
               ),
               const SizedBox(height: 10),
-              Row(
-                children: [
-                  OutlinedButton.icon(
-                    onPressed: () async {
-                      final f = await picker.pickImage(
-                          source: ImageSource.gallery, imageQuality: 80);
-                      if (f != null) {
-                        setModalState(() => images.add(f.path));
-                      }
-                    },
-                    icon: const Icon(Icons.add_photo_alternate_outlined, size: 18),
-                    label: Text(images.isEmpty ? '添加照片' : '已选 ${images.length} 张'),
-                  ),
-                ],
+              OutlinedButton.icon(
+                onPressed: () async {
+                  final f =
+                      await picker.pickImage(source: ImageSource.gallery, imageQuality: 80);
+                  if (f != null) setModalState(() => images.add(f.path));
+                },
+                icon: const Icon(CupertinoIcons.photo, size: 16),
+                label: Text(images.isEmpty ? '添加照片' : '已选 ${images.length} 张'),
               ),
               const SizedBox(height: 16),
               SizedBox(
@@ -176,204 +173,294 @@ class _ChecklistAndDiaryScreenState extends ConsumerState<ChecklistAndDiaryScree
     final visibleItems = _selectedCategory == 'all'
         ? allItems
         : allItems.where((e) => e.category == _selectedCategory).toList();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('清单与时光'),
-        actions: [
-          IconButton(
-            tooltip: '设置与双人同步',
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: () => context.push('/settings'),
-          ),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _tabIndex == 0 ? _showAddChecklistDialog : _showAddDiaryDialog,
-        backgroundColor: AppColors.primaryCoral,
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.add_rounded),
-        label: Text(_tabIndex == 0 ? '加物品' : '写日记'),
-      ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-            child: SizedBox(
-              width: double.infinity,
-              child: SegmentedButton<int>(
-                segments: const [
-                  ButtonSegment(value: 0, label: Text('🎒 待产包清单')),
-                  ButtonSegment(value: 1, label: Text('📖 孕期日记')),
-                ],
-                selected: {_tabIndex},
-                onSelectionChanged: (s) => setState(() => _tabIndex = s.first),
+      backgroundColor: Colors.transparent,
+      body: AmbientMeshBackground(
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 12, 10),
+                child: Row(
+                  children: [
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('清单与时光',
+                              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+                          SizedBox(height: 2),
+                          Text('共享待产包与孕期日记',
+                              style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: _tabIndex == 0 ? '添加物品' : '写日记',
+                      icon: const Icon(CupertinoIcons.add_circled,
+                          size: 23, color: AppColors.primaryCoral),
+                      onPressed:
+                          _tabIndex == 0 ? _showAddChecklistDialog : _showAddDiaryDialog,
+                    ),
+                    IconButton(
+                      tooltip: '设置与双人同步',
+                      icon: const Icon(CupertinoIcons.gear_alt, size: 22),
+                      onPressed: () => context.push('/settings'),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ),
-          Expanded(
-            child: _tabIndex == 0
-                ? ListView(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 90),
-                    children: [
-                      BumpCard(
-                        padding: const EdgeInsets.all(14),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                const Text('待产包准备进度',
-                                    style: TextStyle(fontWeight: FontWeight.w700)),
-                                Text(
-                                  '$checkedCount / ${allItems.length}',
-                                  style: const TextStyle(
-                                    color: AppColors.sageGreen,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(999),
-                              child: LinearProgressIndicator(
-                                value: allItems.isEmpty ? 0 : checkedCount / allItems.length,
-                                minHeight: 8,
-                                backgroundColor: AppColors.sageSoft,
-                                valueColor:
-                                    const AlwaysStoppedAnimation(AppColors.sageGreen),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: _categories.entries
-                              .map((e) => Padding(
-                                    padding: const EdgeInsets.only(right: 8),
-                                    child: ChoiceChip(
-                                      label: Text(e.value),
-                                      selected: _selectedCategory == e.key,
-                                      onSelected: (_) =>
-                                          setState(() => _selectedCategory = e.key),
-                                    ),
-                                  ))
-                              .toList(),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      ...visibleItems.map(
-                        (item) => Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: BumpCard(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                            child: CheckboxListTile(
-                              value: item.isChecked,
-                              activeColor: AppColors.sageGreen,
-                              title: Text(
-                                item.title,
-                                style: TextStyle(
-                                  decoration: item.isChecked
-                                      ? TextDecoration.lineThrough
-                                      : null,
-                                  color: item.isChecked ? AppColors.textSecondary : null,
-                                ),
-                              ),
-                              subtitle: Text(
-                                '${_categories[item.category] ?? ''} · 数量 ${item.quantity}',
-                                style: const TextStyle(fontSize: 12),
-                              ),
-                              secondary: IconButton(
-                                icon: const Icon(Icons.close_rounded, size: 18),
-                                onPressed: () => ref
-                                    .read(bumpAppProvider.notifier)
-                                    .deleteChecklistItem(item.id),
-                              ),
-                              onChanged: (_) => ref
-                                  .read(bumpAppProvider.notifier)
-                                  .toggleChecklistItem(item.id),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  )
-                : appState.diaryEntries.isEmpty
-                    ? const Center(
-                        child: Text(
-                          '还没有孕期日记，点击右下角记录第一篇吧 🌷',
-                          style: TextStyle(color: AppColors.textSecondary),
-                        ),
-                      )
-                    : ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(20, 4, 20, 90),
-                        itemCount: appState.diaryEntries.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 12),
-                        itemBuilder: (_, idx) {
-                          final entry = appState.diaryEntries[idx];
-                          return BumpCard(
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                child: SoftSegmentedSwitch<int>(
+                  items: const [(0, '待产包清单'), (1, '孕期日记')],
+                  selected: _tabIndex,
+                  onChanged: (v) => setState(() => _tabIndex = v),
+                ),
+              ),
+              Expanded(
+                child: _tabIndex == 0
+                    ? ListView(
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 96),
+                        children: [
+                          GlassCard(
+                            padding: const EdgeInsets.all(14),
+                            radius: 20,
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Row(
                                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
-                                    StatusPill(
-                                      text:
-                                          '孕 ${entry.weekNumber} 周 · ${entry.authorRole == 'dad' ? '准爸爸' : '准妈妈'}',
-                                      textColor: AppColors.primaryCoral,
-                                      bgColor: AppColors.primarySoft,
-                                    ),
+                                    const Text('待产包准备进度',
+                                        style: TextStyle(
+                                            fontSize: 13, fontWeight: FontWeight.w600)),
                                     Text(
-                                      DateFormat('MM月dd日 HH:mm').format(entry.createdAt),
+                                      '$checkedCount / ${allItems.length}',
                                       style: const TextStyle(
-                                          fontSize: 12, color: AppColors.textSecondary),
+                                        fontSize: 13,
+                                        color: AppColors.sageGreen,
+                                        fontWeight: FontWeight.w700,
+                                      ),
                                     ),
                                   ],
                                 ),
-                                if (entry.content.isNotEmpty) ...[
-                                  const SizedBox(height: 10),
-                                  Text(entry.content, style: const TextStyle(height: 1.5)),
-                                ],
-                                if (entry.imagePaths.isNotEmpty) ...[
-                                  const SizedBox(height: 10),
-                                  Wrap(
-                                    spacing: 8,
-                                    runSpacing: 8,
-                                    children: entry.imagePaths.map((p) {
-                                      final exists = File(p).existsSync();
-                                      return ClipRRect(
-                                        borderRadius: BorderRadius.circular(12),
-                                        child: exists
-                                            ? Image.file(
-                                                File(p),
-                                                width: 96,
-                                                height: 96,
-                                                fit: BoxFit.cover,
-                                              )
-                                            : Container(
-                                                width: 96,
-                                                height: 96,
-                                                color: AppColors.borderWarm,
-                                                alignment: Alignment.center,
-                                                child: const Icon(Icons.image_outlined),
-                                              ),
-                                      );
-                                    }).toList(),
+                                const SizedBox(height: 8),
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(999),
+                                  child: LinearProgressIndicator(
+                                    value:
+                                        allItems.isEmpty ? 0 : checkedCount / allItems.length,
+                                    minHeight: 6,
+                                    backgroundColor: AppColors.sageSoft,
+                                    valueColor:
+                                        const AlwaysStoppedAnimation(AppColors.sageGreen),
                                   ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: _categories.entries.map((e) {
+                                final selected = _selectedCategory == e.key;
+                                return Padding(
+                                  padding: const EdgeInsets.only(right: 8),
+                                  child: GestureDetector(
+                                    onTap: () => setState(() => _selectedCategory = e.key),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 13, vertical: 6.5),
+                                      decoration: BoxDecoration(
+                                        color: selected
+                                            ? AppColors.primaryCoral
+                                            : (isDark
+                                                ? AppColors.darkCard.withAlpha(180)
+                                                : Colors.white.withAlpha(185)),
+                                        borderRadius: BorderRadius.circular(999),
+                                        border: selected
+                                            ? null
+                                            : Border.all(
+                                                color: Colors.white.withAlpha(220),
+                                              ),
+                                      ),
+                                      child: Text(
+                                        e.value,
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight:
+                                              selected ? FontWeight.w600 : FontWeight.w500,
+                                          color: selected
+                                              ? Colors.white
+                                              : AppColors.textSecondary,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }).toList(),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          GlassCard(
+                            padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 12),
+                            radius: 22,
+                            child: Column(
+                              children: [
+                                for (int i = 0; i < visibleItems.length; i++) ...[
+                                  if (i > 0) const Divider(height: 1),
+                                  Builder(builder: (_) {
+                                    final item = visibleItems[i];
+                                    return InkWell(
+                                      onTap: () => ref
+                                          .read(bumpAppProvider.notifier)
+                                          .toggleChecklistItem(item.id),
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(vertical: 10),
+                                        child: Row(
+                                          children: [
+                                            Icon(
+                                              item.isChecked
+                                                  ? CupertinoIcons.checkmark_circle_fill
+                                                  : CupertinoIcons.circle,
+                                              size: 20,
+                                              color: item.isChecked
+                                                  ? AppColors.sageGreen
+                                                  : AppColors.textMuted,
+                                            ),
+                                            const SizedBox(width: 10),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    item.title,
+                                                    style: TextStyle(
+                                                      fontSize: 13.5,
+                                                      decoration: item.isChecked
+                                                          ? TextDecoration.lineThrough
+                                                          : null,
+                                                      color: item.isChecked
+                                                          ? AppColors.textMuted
+                                                          : null,
+                                                    ),
+                                                  ),
+                                                  Text(
+                                                    '${_categories[item.category] ?? ''} · 数量 ${item.quantity}',
+                                                    style: const TextStyle(
+                                                        fontSize: 11,
+                                                        color: AppColors.textSecondary),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            IconButton(
+                                              icon: const Icon(CupertinoIcons.xmark, size: 15),
+                                              color: AppColors.textMuted,
+                                              onPressed: () => ref
+                                                  .read(bumpAppProvider.notifier)
+                                                  .deleteChecklistItem(item.id),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    );
+                                  }),
                                 ],
                               ],
                             ),
-                          );
-                        },
-                      ),
+                          ),
+                        ],
+                      )
+                    : appState.diaryEntries.isEmpty
+                        ? Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                            child: Center(
+                              child: GlassCard(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(CupertinoIcons.book,
+                                        size: 30, color: AppColors.textMuted),
+                                    const SizedBox(height: 8),
+                                    const Text(
+                                      '还没有孕期日记，点右上角「+」记录第一篇吧',
+                                      style: TextStyle(
+                                          fontSize: 12.5, color: AppColors.textSecondary),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          )
+                        : ListView.separated(
+                            padding: const EdgeInsets.fromLTRB(20, 4, 20, 96),
+                            itemCount: appState.diaryEntries.length,
+                            separatorBuilder: (_, __) => const SizedBox(height: 12),
+                            itemBuilder: (_, idx) {
+                              final entry = appState.diaryEntries[idx];
+                              return GlassCard(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        StatusPill(
+                                          text:
+                                              '孕 ${entry.weekNumber} 周 · ${entry.authorRole == 'dad' ? '准爸爸' : '准妈妈'}',
+                                          textColor: AppColors.primaryCoral,
+                                          bgColor: AppColors.primarySoft,
+                                        ),
+                                        Text(
+                                          DateFormat('MM.dd HH:mm').format(entry.createdAt),
+                                          style: const TextStyle(
+                                              fontSize: 11, color: AppColors.textSecondary),
+                                        ),
+                                      ],
+                                    ),
+                                    if (entry.content.isNotEmpty) ...[
+                                      const SizedBox(height: 10),
+                                      Text(entry.content,
+                                          style: const TextStyle(fontSize: 13.5, height: 1.5)),
+                                    ],
+                                    if (entry.imagePaths.isNotEmpty) ...[
+                                      const SizedBox(height: 10),
+                                      Wrap(
+                                        spacing: 8,
+                                        runSpacing: 8,
+                                        children: entry.imagePaths.map((p) {
+                                          final exists = File(p).existsSync();
+                                          return ClipRRect(
+                                            borderRadius: BorderRadius.circular(12),
+                                            child: exists
+                                                ? Image.file(File(p),
+                                                    width: 92, height: 92, fit: BoxFit.cover)
+                                                : Container(
+                                                    width: 92,
+                                                    height: 92,
+                                                    color: AppColors.surfaceTint,
+                                                    alignment: Alignment.center,
+                                                    child: const Icon(CupertinoIcons.photo),
+                                                  ),
+                                          );
+                                        }).toList(),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
