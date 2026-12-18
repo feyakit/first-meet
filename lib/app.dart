@@ -140,39 +140,67 @@ class _MainScaffold extends StatelessWidget {
   final StatefulNavigationShell navigationShell;
   const _MainScaffold({required this.navigationShell});
 
+  static const _tabs = [
+    (Icons.wb_sunny_outlined, Icons.wb_sunny_rounded, '今天'),
+    (Icons.favorite_border_rounded, Icons.favorite_rounded, '记录'),
+    (Icons.calendar_today_outlined, Icons.calendar_today_rounded, '产检'),
+    (Icons.fact_check_outlined, Icons.fact_check_rounded, '清单'),
+  ];
+
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
       body: navigationShell,
-      bottomNavigationBar: NavigationBar(
-        height: 64,
-        selectedIndex: navigationShell.currentIndex,
-        onDestinationSelected: (idx) => navigationShell.goBranch(
-          idx,
-          initialLocation: idx == navigationShell.currentIndex,
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: isDark ? AppColors.darkCard : AppColors.cardWhite,
+          border: Border(
+            top: BorderSide(
+              color: isDark ? AppColors.darkBorder : AppColors.borderWarm,
+              width: 0.6,
+            ),
+          ),
         ),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.wb_sunny_outlined),
-            selectedIcon: Icon(Icons.wb_sunny_rounded, color: AppColors.primaryCoral),
-            label: '今天',
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            height: 58,
+            child: Row(
+              children: List.generate(_tabs.length, (idx) {
+                final selected = navigationShell.currentIndex == idx;
+                final tab = _tabs[idx];
+                return Expanded(
+                  child: InkWell(
+                    onTap: () => navigationShell.goBranch(
+                      idx,
+                      initialLocation: idx == navigationShell.currentIndex,
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          selected ? tab.$2 : tab.$1,
+                          size: 22,
+                          color: selected ? AppColors.primaryCoral : AppColors.textMuted,
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          tab.$3,
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                            color: selected ? AppColors.primaryCoral : AppColors.textMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }),
+            ),
           ),
-          NavigationDestination(
-            icon: Icon(Icons.favorite_outline_rounded),
-            selectedIcon: Icon(Icons.favorite_rounded, color: AppColors.primaryCoral),
-            label: '记录',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.event_note_outlined),
-            selectedIcon: Icon(Icons.event_note_rounded, color: AppColors.primaryCoral),
-            label: '产检',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.checklist_rounded),
-            selectedIcon: Icon(Icons.checklist_rtl_rounded, color: AppColors.primaryCoral),
-            label: '清单',
-          ),
-        ],
+        ),
       ),
     );
   }

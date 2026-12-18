@@ -3,37 +3,39 @@ import 'package:flutter/material.dart';
 class AppColors {
   AppColors._();
 
-  // 小满孕记 · 宣纸米白与暖珊瑚节气色板
-  static const Color bgCream = Color(0xFFFAF6F0);
+  // 小满孕记 · 极简编辑部莫兰迪暖色板
+  static const Color bgCream = Color(0xFFF7F4EF);
   static const Color cardWhite = Color(0xFFFFFFFF);
-  static const Color borderWarm = Color(0xFFEFE8DE);
+  static const Color borderWarm = Color(0xFFECE6DC);
+  static const Color surfaceTint = Color(0xFFF1ECE4);
 
-  // Brand & accents
-  static const Color primaryCoral = Color(0xFFE5756B);
-  static const Color primaryPeach = Color(0xFFF5A992);
-  static const Color primarySoft = Color(0xFFFDEEEB);
-  static const Color sageGreen = Color(0xFF6BA88A);
-  static const Color sageSoft = Color(0xFFEAF5EF);
-  static const Color wheatGold = Color(0xFFE5A952);
-  static const Color wheatSoft = Color(0xFFFDF5E6);
-  static const Color hazeBlue = Color(0xFF7298B5);
-  static const Color hazeSoft = Color(0xFFECF3F8);
-  static const Color alertRed = Color(0xFFD95B5B);
-  static const Color alertSoft = Color(0xFFFCECEC);
+  // Brand & muted accents (克制低饱和，更有高级感)
+  static const Color primaryCoral = Color(0xFFD4726A);
+  static const Color primaryPeach = Color(0xFFE69D8E);
+  static const Color primarySoft = Color(0xFFF9ECEA);
+  static const Color sageGreen = Color(0xFF6B9982);
+  static const Color sageSoft = Color(0xFFECF4F0);
+  static const Color wheatGold = Color(0xFFC69E60);
+  static const Color wheatSoft = Color(0xFFF8F2E6);
+  static const Color hazeBlue = Color(0xFF6E8FA6);
+  static const Color hazeSoft = Color(0xFFEDF2F6);
+  static const Color alertRed = Color(0xFFC95C5C);
+  static const Color alertSoft = Color(0xFFFAEDED);
 
   // Text
-  static const Color textPrimary = Color(0xFF2B2623);
-  static const Color textSecondary = Color(0xFF7D746D);
+  static const Color textPrimary = Color(0xFF231F1D);
+  static const Color textSecondary = Color(0xFF837B74);
+  static const Color textMuted = Color(0xFFA9A199);
 
   // Dark palette
-  static const Color darkBg = Color(0xFF1A1816);
-  static const Color darkCard = Color(0xFF262320);
-  static const Color darkBorder = Color(0xFF38332E);
-  static const Color darkTextPrimary = Color(0xFFF5EFE9);
-  static const Color darkTextSecondary = Color(0xFFA89E95);
+  static const Color darkBg = Color(0xFF171514);
+  static const Color darkCard = Color(0xFF221F1D);
+  static const Color darkBorder = Color(0xFF332E2A);
+  static const Color darkTextPrimary = Color(0xFFF3EEE8);
+  static const Color darkTextSecondary = Color(0xFF9F968E);
 
   static const LinearGradient heroGradient = LinearGradient(
-    colors: [Color(0xFFF5A992), Color(0xFFE5756B)],
+    colors: [Color(0xFFDF8D80), Color(0xFFC96862)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
@@ -65,13 +67,15 @@ class AppTheme {
         titleTextStyle: TextStyle(
           color: AppColors.textPrimary,
           fontSize: 16,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0.2,
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.primaryCoral,
           foregroundColor: Colors.white,
+          elevation: 0,
           minimumSize: const Size(0, 46),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
@@ -79,13 +83,14 @@ class AppTheme {
           textStyle: const TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w600,
+            letterSpacing: 0.3,
           ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.primaryCoral,
-          side: const BorderSide(color: AppColors.primaryCoral),
+          side: const BorderSide(color: AppColors.borderWarm, width: 1.2),
           minimumSize: const Size(0, 44),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
@@ -94,33 +99,25 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.cardWhite,
+        fillColor: AppColors.bgCream,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.borderWarm),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.borderWarm),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.borderWarm, width: 0.8),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.primaryCoral, width: 1.5),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.primaryCoral, width: 1.2),
         ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        labelStyle: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
       ),
-      navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: AppColors.cardWhite,
-        elevation: 0,
-        indicatorColor: AppColors.primarySoft,
-        labelTextStyle: WidgetStateProperty.resolveWith((states) {
-          final selected = states.contains(WidgetState.selected);
-          return TextStyle(
-            fontSize: 12,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected ? AppColors.primaryCoral : AppColors.textSecondary,
-          );
-        }),
+      dividerTheme: const DividerThemeData(
+        color: AppColors.borderWarm,
+        thickness: 0.7,
       ),
     );
   }
@@ -147,44 +144,45 @@ class AppTheme {
         centerTitle: true,
         titleTextStyle: TextStyle(
           color: AppColors.darkTextPrimary,
-          fontSize: 18,
-          fontWeight: FontWeight.w700,
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.primaryCoral,
           foregroundColor: Colors.white,
-          minimumSize: const Size(0, 52),
+          elevation: 0,
+          minimumSize: const Size(0, 46),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(14),
           ),
           textStyle: const TextStyle(
-            fontSize: 16,
+            fontSize: 15,
             fontWeight: FontWeight.w600,
           ),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.darkCard,
+        fillColor: AppColors.darkBg,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: AppColors.darkBorder),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: AppColors.darkBorder),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.primaryCoral, width: 1.5),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.primaryCoral, width: 1.2),
         ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       ),
-      navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: AppColors.darkCard,
-        indicatorColor: AppColors.primaryCoral.withAlpha(45),
+      dividerTheme: const DividerThemeData(
+        color: AppColors.darkBorder,
+        thickness: 0.7,
       ),
     );
   }

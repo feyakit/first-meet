@@ -76,41 +76,50 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final fmt = DateFormat('yyyy年MM月dd日');
+    final fmt = DateFormat('yyyy.MM.dd');
     final previewConfig = PregnancyConfig(lmpDate: _computedLmp, dueDate: _computedDue);
 
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 28),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: 12),
               const Text(
-                '欢迎来到小满孕记 🌸',
-                style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
+                'XIAOMAN BUMP',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.8,
+                  color: AppColors.primaryCoral,
+                ),
               ),
               const SizedBox(height: 6),
-              Text(
-                '极简、温暖的私人孕期记录与双人陪伴空间',
-                style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
+              const Text(
+                '欢迎来到小满孕记',
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 4),
+              const Text(
+                '小得盈满，记录十个月的温柔时光',
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+              ),
+              const SizedBox(height: 20),
 
               // 角色选择
               BumpCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('1. 选择你的角色',
-                        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                    const Text('1. 选择你的身份',
+                        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5)),
                     const SizedBox(height: 12),
                     Row(
                       children: [
                         Expanded(
                           child: _RoleTile(
-                            emoji: '🤰',
+                            icon: Icons.favorite_outline_rounded,
                             label: '准妈妈',
                             selected: _role == 'mom',
                             onTap: () => setState(() => _role = 'mom'),
@@ -119,7 +128,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         const SizedBox(width: 12),
                         Expanded(
                           child: _RoleTile(
-                            emoji: '👨‍🍼',
+                            icon: Icons.shield_outlined,
                             label: '准爸爸',
                             selected: _role == 'dad',
                             onTap: () => setState(() => _role = 'dad'),
@@ -130,25 +139,22 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   ],
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
 
-              // 孕周设置
+              // 孕周设置（使用高级软胶囊切换）
               BumpCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('2. 设置预产期 / 末次月经',
-                        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                    const Text('2. 设置孕周基准',
+                        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5)),
                     const SizedBox(height: 12),
-                    SegmentedButton<bool>(
-                      segments: const [
-                        ButtonSegment(value: false, label: Text('末次月经')),
-                        ButtonSegment(value: true, label: Text('已知预产期')),
-                      ],
-                      selected: {_useDueDate},
-                      onSelectionChanged: (s) {
+                    SoftSegmentedSwitch<bool>(
+                      items: const [(false, '末次月经'), (true, '已知预产期')],
+                      selected: _useDueDate,
+                      onChanged: (v) {
                         setState(() {
-                          _useDueDate = s.first;
+                          _useDueDate = v;
                           _selectedDate = _useDueDate
                               ? DateTime.now().add(const Duration(days: 160))
                               : DateTime.now().subtract(const Duration(days: 120));
@@ -158,54 +164,68 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     const SizedBox(height: 12),
                     InkWell(
                       onTap: _pickDate,
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(12),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                         decoration: BoxDecoration(
                           color: AppColors.primarySoft,
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(12),
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
                               _useDueDate ? '预产期' : '末次月经第一天',
-                              style: const TextStyle(color: AppColors.textSecondary),
-                            ),
-                            Text(
-                              fmt.format(_selectedDate),
                               style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.primaryCoral,
+                                fontSize: 13,
+                                color: AppColors.textSecondary,
                               ),
+                            ),
+                            Row(
+                              children: [
+                                Text(
+                                  fmt.format(_selectedDate),
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.primaryCoral,
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                const Icon(
+                                  Icons.calendar_today_outlined,
+                                  size: 14,
+                                  color: AppColors.primaryCoral,
+                                ),
+                              ],
                             ),
                           ],
                         ),
                       ),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
                     Text(
-                      '当前计算：孕 ${previewConfig.currentWeek} 周 + ${previewConfig.currentDayRemainder} 天 · 预产期 ${fmt.format(_computedDue)}',
-                      style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                      '当前孕 ${previewConfig.currentWeek} 周 ${previewConfig.currentDayRemainder} 天 · 预产期 ${fmt.format(_computedDue)}',
+                      style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
 
               // 孕前信息与家庭邀请码
               BumpCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('3. 基础信息与双人空间',
-                        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                    const Text('3. 基础档案与双人空间',
+                        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5)),
                     const SizedBox(height: 12),
                     TextField(
                       controller: _babyNameController,
                       decoration: const InputDecoration(labelText: '宝宝小名'),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 10),
                     Row(
                       children: [
                         Expanded(
@@ -215,7 +235,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                             decoration: const InputDecoration(labelText: '孕前身高 (cm)'),
                           ),
                         ),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: 10),
                         Expanded(
                           child: TextField(
                             controller: _weightController,
@@ -225,26 +245,26 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 10),
                     TextField(
                       controller: _inviteController,
                       decoration: const InputDecoration(
-                        labelText: '家庭双人同步邀请码',
-                        helperText: '夫妻双方填入相同邀请码并在设置页绑定 Supabase 即可云同步',
+                        labelText: '家庭双人同步码',
+                        helperText: '夫妻双方填入相同同步码即可云端共享数据',
+                        helperStyle: TextStyle(fontSize: 11),
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
               SizedBox(
                 width: double.infinity,
                 child: FilledButton(
                   onPressed: _submit,
-                  child: const Text('开启孕期记录之旅'),
+                  child: const Text('开启小满孕记'),
                 ),
               ),
-              const SizedBox(height: 24),
             ],
           ),
         ),
@@ -254,13 +274,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 }
 
 class _RoleTile extends StatelessWidget {
-  final String emoji;
+  final IconData icon;
   final String label;
   final bool selected;
   final VoidCallback onTap;
 
   const _RoleTile({
-    required this.emoji,
+    required this.icon,
     required this.label,
     required this.selected,
     required this.onTap,
@@ -271,25 +291,31 @@ class _RoleTile extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(14),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 16),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(vertical: 14),
         decoration: BoxDecoration(
-          color: selected ? AppColors.primarySoft : Colors.transparent,
+          color: selected ? AppColors.primarySoft : AppColors.bgCream,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: selected ? AppColors.primaryCoral : AppColors.borderWarm,
-            width: selected ? 1.8 : 1,
+            width: selected ? 1.4 : 0.8,
           ),
         ),
         child: Column(
           children: [
-            Text(emoji, style: const TextStyle(fontSize: 28)),
+            Icon(
+              icon,
+              size: 24,
+              color: selected ? AppColors.primaryCoral : AppColors.textSecondary,
+            ),
             const SizedBox(height: 6),
             Text(
               label,
               style: TextStyle(
+                fontSize: 13.5,
                 fontWeight: FontWeight.w700,
-                color: selected ? AppColors.primaryCoral : null,
+                color: selected ? AppColors.primaryCoral : AppColors.textPrimary,
               ),
             ),
           ],

@@ -18,9 +18,9 @@ class ToolsHubScreen extends ConsumerWidget {
         .toList();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('孕期记录与工具')),
+      appBar: AppBar(title: const Text('记录与工具')),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+        padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -28,65 +28,72 @@ class ToolsHubScreen extends ConsumerWidget {
               crossAxisCount: 2,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 14,
-              crossAxisSpacing: 14,
-              childAspectRatio: 1.08,
+              mainAxisSpacing: 12,
+              crossAxisSpacing: 12,
+              childAspectRatio: 1.15,
               children: [
                 _ToolGridCard(
-                  emoji: '👣',
+                  icon: Icons.touch_app_outlined,
+                  iconColor: AppColors.primaryCoral,
+                  accentBg: AppColors.primarySoft,
                   title: '数胎动',
                   subtitle: '1小时计时 · 自动合并',
-                  accentBg: AppColors.primarySoft,
                   onTap: () => context.push('/tools/kicks'),
                 ),
                 _ToolGridCard(
-                  emoji: '⏱️',
+                  icon: Icons.timer_outlined,
+                  iconColor: AppColors.wheatGold,
+                  accentBg: AppColors.wheatSoft,
                   title: '宫缩计时',
                   subtitle: '5-1-1 临产规律提醒',
-                  accentBg: AppColors.alertSoft,
                   onTap: () => context.push('/tools/contractions'),
                 ),
                 _ToolGridCard(
-                  emoji: '📈',
-                  title: '体征曲线',
-                  subtitle: '体重 / 血糖 / 血压',
+                  icon: Icons.show_chart_rounded,
+                  iconColor: AppColors.sageGreen,
                   accentBg: AppColors.sageSoft,
+                  title: '体征曲线',
+                  subtitle: '体重 · 血糖 · 血压',
                   onTap: () => context.push('/tools/metrics'),
                 ),
                 _ToolGridCard(
-                  emoji: '✨',
-                  title: 'AI 孕期助手',
-                  subtitle: '饮食禁忌 / 症状科普',
+                  icon: Icons.auto_awesome_outlined,
+                  iconColor: AppColors.hazeBlue,
                   accentBg: AppColors.hazeSoft,
+                  title: 'AI 孕期助手',
+                  subtitle: '饮食禁忌 · 症状科普',
                   onTap: () => context.push('/ai-assistant'),
                 ),
               ],
             ),
             const SizedBox(height: 20),
-            const SectionHeader(title: '近期记录摘要'),
+            const SectionHeader(title: '近期记录'),
             const SizedBox(height: 8),
             BumpCard(
               child: Column(
                 children: [
                   _SummaryRow(
-                    icon: '👣',
+                    icon: Icons.touch_app_outlined,
+                    iconColor: AppColors.primaryCoral,
                     label: '最近一次胎动',
                     value: latestKick == null
                         ? '暂无记录'
-                        : '${latestKick.effectiveCount} 次有效 (${DateFormat('MM/dd HH:mm').format(latestKick.startTime)})',
+                        : '${latestKick.effectiveCount} 次 (${DateFormat('MM.dd HH:mm').format(latestKick.startTime)})',
                   ),
                   const Divider(height: 22),
                   _SummaryRow(
-                    icon: '⚖️',
+                    icon: Icons.monitor_weight_outlined,
+                    iconColor: AppColors.sageGreen,
                     label: '最近一次体重',
                     value: latestWeight.isEmpty
                         ? '暂无记录'
-                        : '${latestWeight.first.valuePrimary.toStringAsFixed(1)} kg (${DateFormat('MM/dd').format(latestWeight.first.recordedAt)})',
+                        : '${latestWeight.first.valuePrimary.toStringAsFixed(1)} kg (${DateFormat('MM.dd').format(latestWeight.first.recordedAt)})',
                   ),
                   const Divider(height: 22),
                   _SummaryRow(
-                    icon: '⏱️',
-                    label: '已记录宫缩次数',
+                    icon: Icons.timer_outlined,
+                    iconColor: AppColors.wheatGold,
+                    label: '已记录宫缩',
                     value: '${appState.contractionLogs.length} 次',
                   ),
                 ],
@@ -100,17 +107,19 @@ class ToolsHubScreen extends ConsumerWidget {
 }
 
 class _ToolGridCard extends StatelessWidget {
-  final String emoji;
+  final IconData icon;
+  final Color iconColor;
+  final Color accentBg;
   final String title;
   final String subtitle;
-  final Color accentBg;
   final VoidCallback onTap;
 
   const _ToolGridCard({
-    required this.emoji,
+    required this.icon,
+    required this.iconColor,
+    required this.accentBg,
     required this.title,
     required this.subtitle,
-    required this.accentBg,
     required this.onTap,
   });
 
@@ -119,29 +128,29 @@ class _ToolGridCard extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return BumpCard(
       onTap: onTap,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(15),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Container(
-            width: 48,
-            height: 48,
+            width: 42,
+            height: 42,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: isDark ? AppColors.darkBorder : accentBg,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(13),
             ),
-            child: Text(emoji, style: const TextStyle(fontSize: 24)),
+            child: Icon(icon, size: 20, color: iconColor),
           ),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-              const SizedBox(height: 4),
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+              const SizedBox(height: 3),
               Text(
                 subtitle,
-                style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
               ),
             ],
           ),
@@ -152,21 +161,27 @@ class _ToolGridCard extends StatelessWidget {
 }
 
 class _SummaryRow extends StatelessWidget {
-  final String icon;
+  final IconData icon;
+  final Color iconColor;
   final String label;
   final String value;
 
-  const _SummaryRow({required this.icon, required this.label, required this.value});
+  const _SummaryRow({
+    required this.icon,
+    required this.iconColor,
+    required this.label,
+    required this.value,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Text(icon, style: const TextStyle(fontSize: 18)),
+        Icon(icon, size: 17, color: iconColor),
         const SizedBox(width: 10),
-        Text(label, style: const TextStyle(color: AppColors.textSecondary)),
+        Text(label, style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
         const Spacer(),
-        Text(value, style: const TextStyle(fontWeight: FontWeight.w600)),
+        Text(value, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
       ],
     );
   }

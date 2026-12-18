@@ -10,7 +10,7 @@ class BumpCard extends StatelessWidget {
   const BumpCard({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(14),
+    this.padding = const EdgeInsets.all(16),
     this.backgroundColor,
     this.onTap,
   });
@@ -19,22 +19,21 @@ class BumpCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bg = backgroundColor ?? (isDark ? AppColors.darkCard : AppColors.cardWhite);
-    final border = isDark ? AppColors.darkBorder : AppColors.borderWarm;
 
     final card = Container(
       width: double.infinity,
       padding: padding,
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: border),
+        borderRadius: BorderRadius.circular(18),
+        border: isDark ? Border.all(color: AppColors.darkBorder, width: 0.8) : null,
         boxShadow: isDark
             ? null
             : [
                 BoxShadow(
-                  color: Colors.black.withAlpha(6),
-                  blurRadius: 10,
-                  offset: const Offset(0, 3),
+                  color: const Color(0xFF231F1D).withAlpha(10),
+                  blurRadius: 18,
+                  offset: const Offset(0, 6),
                 ),
               ],
       ),
@@ -46,7 +45,7 @@ class BumpCard extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         child: card,
       ),
     );
@@ -72,16 +71,32 @@ class SectionHeader extends StatelessWidget {
       children: [
         Text(
           title,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
+          style: const TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.1,
+          ),
         ),
         if (actionLabel != null && onAction != null)
-          TextButton(
-            onPressed: onAction,
-            child: Text(
-              actionLabel!,
-              style: const TextStyle(color: AppColors.primaryCoral),
+          GestureDetector(
+            onTap: onAction,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  actionLabel!,
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  size: 16,
+                  color: AppColors.textSecondary,
+                ),
+              ],
             ),
           ),
       ],
@@ -104,7 +119,7 @@ class StatusPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
       decoration: BoxDecoration(
         color: bgColor,
         borderRadius: BorderRadius.circular(999),
@@ -113,9 +128,77 @@ class StatusPill extends StatelessWidget {
         text,
         style: TextStyle(
           color: textColor,
-          fontSize: 12,
+          fontSize: 11,
           fontWeight: FontWeight.w600,
+          letterSpacing: 0.1,
         ),
+      ),
+    );
+  }
+}
+
+/// 精致 iOS 风格平滑胶囊分段切换（替代粗笨的 Material 黑框 SegmentedButton）
+class SoftSegmentedSwitch<T> extends StatelessWidget {
+  final List<(T, String)> items;
+  final T selected;
+  final ValueChanged<T> onChanged;
+
+  const SoftSegmentedSwitch({
+    super.key,
+    required this.items,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.darkBg : AppColors.surfaceTint,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: items.map((entry) {
+          final isSelected = entry.$1 == selected;
+          return Expanded(
+            child: GestureDetector(
+              onTap: () => onChanged(entry.$1),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                curve: Curves.easeOut,
+                padding: const EdgeInsets.symmetric(vertical: 9),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? (isDark ? AppColors.darkCard : AppColors.cardWhite)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(9),
+                  boxShadow: isSelected && !isDark
+                      ? [
+                          BoxShadow(
+                            color: Colors.black.withAlpha(12),
+                            blurRadius: 6,
+                            offset: const Offset(0, 2),
+                          ),
+                        ]
+                      : null,
+                ),
+                child: Text(
+                  entry.$2,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                    color: isSelected
+                        ? (isDark ? AppColors.darkTextPrimary : AppColors.textPrimary)
+                        : AppColors.textSecondary,
+                  ),
+                ),
+              ),
+            ),
+          );
+        }).toList(),
       ),
     );
   }

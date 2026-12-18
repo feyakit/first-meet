@@ -58,13 +58,12 @@ class HomeScreen extends ConsumerWidget {
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // 顶部问候与家庭状态胶囊
+              // 顶部极简编辑部栏
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Expanded(
@@ -74,14 +73,14 @@ class HomeScreen extends ConsumerWidget {
                         Text(
                           '${_greeting()}，${config.nickname}',
                           style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.2,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.3,
                           ),
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '小满孕记 · ${config.babyNickname} 的成长第 ${config.gestationalDays} 天',
+                          '小满孕记 · 陪伴 ${config.babyNickname} 的第 ${config.gestationalDays} 天',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
@@ -92,212 +91,283 @@ class HomeScreen extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 10),
                   GestureDetector(
                     onTap: () => context.push('/settings'),
-                    child: StatusPill(
-                      text: isDad ? '准爸爸' : '码 ${config.inviteCode}',
-                      textColor: isDad ? AppColors.hazeBlue : AppColors.sageGreen,
-                      bgColor: isDad ? AppColors.hazeSoft : AppColors.sageSoft,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-
-              // 升级版：柔珊瑚渐变主视觉孕周卡 + 圆形进度环
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  gradient: AppColors.heroGradient,
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.primaryCoral.withAlpha(55),
-                      blurRadius: 16,
-                      offset: const Offset(0, 6),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withAlpha(45),
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                                child: Text(
-                                  '预产期 ${DateFormat('yyyy年MM月dd日').format(config.dueDate)}',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.baseline,
-                                textBaseline: TextBaseline.alphabetic,
-                                children: [
-                                  Text(
-                                    '${config.currentWeek}',
-                                    style: const TextStyle(
-                                      fontSize: 32,
-                                      fontWeight: FontWeight.w800,
-                                      color: Colors.white,
-                                      height: 1.0,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    '周 + ${config.currentDayRemainder} 天',
-                                    style: const TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w700,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                '距离见面还有 ${config.daysRemaining} 天',
-                                style: TextStyle(
-                                  color: Colors.white.withAlpha(230),
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        // 圆形孕周进度环 + 宝宝大小图标
-                        SizedBox(
-                          width: 68,
-                          height: 68,
-                          child: Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              SizedBox(
-                                width: 68,
-                                height: 68,
-                                child: CircularProgressIndicator(
-                                  value: config.progress,
-                                  strokeWidth: 5,
-                                  backgroundColor: Colors.white.withAlpha(55),
-                                  valueColor: const AlwaysStoppedAnimation(Colors.white),
-                                  strokeCap: StrokeCap.round,
-                                ),
-                              ),
-                              Container(
-                                width: 54,
-                                height: 54,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withAlpha(235),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Text(milestone.emoji, style: const TextStyle(fontSize: 20)),
-                                    Text(
-                                      '${(config.progress * 100).toStringAsFixed(0)}%',
-                                      style: const TextStyle(
-                                        fontSize: 9,
-                                        fontWeight: FontWeight.w800,
-                                        color: AppColors.primaryCoral,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    // 小满物语条
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                       decoration: BoxDecoration(
-                        color: Colors.white.withAlpha(38),
-                        borderRadius: BorderRadius.circular(14),
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? AppColors.darkCard
+                            : AppColors.cardWhite,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? AppColors.darkBorder
+                              : AppColors.borderWarm,
+                          width: 0.8,
+                        ),
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
-                            '像${milestone.sizeName}一样大 · ${milestone.lengthText} · ${milestone.weightText}',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                            ),
+                          Icon(
+                            Icons.sync_rounded,
+                            size: 13,
+                            color: isDad ? AppColors.hazeBlue : AppColors.sageGreen,
                           ),
-                          const SizedBox(height: 2),
+                          const SizedBox(width: 4),
                           Text(
-                            milestone.babyNote,
+                            config.inviteCode,
                             style: TextStyle(
-                              color: Colors.white.withAlpha(235),
                               fontSize: 11,
-                              height: 1.35,
+                              fontWeight: FontWeight.w600,
+                              color: isDad ? AppColors.hazeBlue : AppColors.sageGreen,
                             ),
                           ),
                         ],
                       ),
                     ),
-                  ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+
+              // 极简高级主视觉卡（哑光陶土珊瑚渐变 + 细腻同心圆装饰）
+              ClipRRect(
+                borderRadius: BorderRadius.circular(22),
+                child: Container(
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    gradient: AppColors.heroGradient,
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.primaryCoral.withAlpha(45),
+                        blurRadius: 20,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
+                  ),
+                  child: Stack(
+                    children: [
+                      // 柔和同心装饰光环
+                      Positioned(
+                        right: -28,
+                        top: -28,
+                        child: Container(
+                          width: 130,
+                          height: 130,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: Colors.white.withAlpha(24),
+                              width: 16,
+                            ),
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.all(18),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        '预产期  ${DateFormat('yyyy.MM.dd').format(config.dueDate)}',
+                                        style: TextStyle(
+                                          color: Colors.white.withAlpha(215),
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w500,
+                                          letterSpacing: 0.6,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 6),
+                                      Row(
+                                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                                        textBaseline: TextBaseline.alphabetic,
+                                        children: [
+                                          Text(
+                                            '${config.currentWeek}',
+                                            style: const TextStyle(
+                                              fontSize: 36,
+                                              fontWeight: FontWeight.w800,
+                                              color: Colors.white,
+                                              height: 1.0,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 5),
+                                          Text(
+                                            '周 ${config.currentDayRemainder} 天',
+                                            style: const TextStyle(
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w600,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 6),
+                                      Text(
+                                        '距离与宝宝见面还有 ${config.daysRemaining} 天',
+                                        style: TextStyle(
+                                          color: Colors.white.withAlpha(225),
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                // 纤细圆形进度环（无卡通 Emoji，纯净数字进度）
+                                SizedBox(
+                                  width: 66,
+                                  height: 66,
+                                  child: Stack(
+                                    alignment: Alignment.center,
+                                    children: [
+                                      SizedBox(
+                                        width: 66,
+                                        height: 66,
+                                        child: CircularProgressIndicator(
+                                          value: config.progress,
+                                          strokeWidth: 4.5,
+                                          backgroundColor: Colors.white.withAlpha(45),
+                                          valueColor: const AlwaysStoppedAnimation(Colors.white),
+                                          strokeCap: StrokeCap.round,
+                                        ),
+                                      ),
+                                      Column(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          Text(
+                                            '${(config.progress * 100).toStringAsFixed(0)}%',
+                                            style: const TextStyle(
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w700,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                          Text(
+                                            '已走过',
+                                            style: TextStyle(
+                                              fontSize: 9.5,
+                                              color: Colors.white.withAlpha(210),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 14),
+                            // 小满物语半透明信息条
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withAlpha(32),
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 34,
+                                    height: 34,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withAlpha(42),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: const Icon(
+                                      Icons.spa_outlined,
+                                      color: Colors.white,
+                                      size: 18,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          '约${milestone.sizeName}大小 · ${milestone.lengthText} · ${milestone.weightText}',
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          milestone.babyNote,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: Colors.white.withAlpha(225),
+                                            fontSize: 11,
+                                            height: 1.35,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
 
-              // 四宫格微彩快捷工具栏
+              // 极简矢量四宫格快捷入口（零 Emoji）
               BumpCard(
-                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+                padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
                 child: Row(
                   children: [
                     Expanded(
-                      child: _QuickToolTile(
-                        emoji: '👣',
+                      child: _VectorToolTile(
+                        icon: Icons.touch_app_outlined,
                         label: '数胎动',
-                        badge: '$todayKicks次',
+                        badge: todayKicks > 0 ? '$todayKicks次' : null,
+                        iconColor: AppColors.primaryCoral,
                         bgColor: AppColors.primarySoft,
                         onTap: () => context.push('/tools/kicks'),
                       ),
                     ),
                     Expanded(
-                      child: _QuickToolTile(
-                        emoji: '⏱️',
+                      child: _VectorToolTile(
+                        icon: Icons.timer_outlined,
                         label: '记宫缩',
+                        iconColor: AppColors.wheatGold,
                         bgColor: AppColors.wheatSoft,
                         onTap: () => context.push('/tools/contractions'),
                       ),
                     ),
                     Expanded(
-                      child: _QuickToolTile(
-                        emoji: '⚖️',
+                      child: _VectorToolTile(
+                        icon: Icons.show_chart_rounded,
                         label: '体征曲线',
+                        iconColor: AppColors.sageGreen,
                         bgColor: AppColors.sageSoft,
                         onTap: () => context.push('/tools/metrics'),
                       ),
                     ),
                     Expanded(
-                      child: _QuickToolTile(
-                        emoji: '✨',
+                      child: _VectorToolTile(
+                        icon: Icons.auto_awesome_outlined,
                         label: 'AI 助手',
+                        iconColor: AppColors.hazeBlue,
                         bgColor: AppColors.hazeSoft,
                         onTap: () => context.push('/ai-assistant'),
                       ),
@@ -307,100 +377,133 @@ class HomeScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 18),
 
-              // 下次产检卡片（左侧状态色条 + 倒计时天数徽章）
+              // 下次产检卡片
               SectionHeader(
-                title: '📅 下次产检提醒',
+                title: '下次产检',
                 actionLabel: '全部日程',
                 onAction: () => context.go('/checkups'),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               if (nextCheckup != null)
                 BumpCard(
-                  padding: const EdgeInsets.all(14),
+                  padding: const EdgeInsets.all(15),
                   onTap: () => context.push('/checkups/${nextCheckup.id}'),
-                  child: IntrinsicHeight(
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 4,
-                          decoration: BoxDecoration(
-                            color: AppColors.primaryCoral,
-                            borderRadius: BorderRadius.circular(999),
-                          ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: AppColors.primarySoft,
+                          borderRadius: BorderRadius.circular(13),
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  StatusPill(
-                                    text: '孕 ${nextCheckup.weekNumber} 周',
-                                    textColor: AppColors.primaryCoral,
-                                    bgColor: AppColors.primarySoft,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  if (daysUntilCheckup != null)
-                                    StatusPill(
-                                      text: daysUntilCheckup <= 0
-                                          ? '就在近期'
-                                          : '还有 $daysUntilCheckup 天',
-                                      textColor: AppColors.wheatGold,
-                                      bgColor: AppColors.wheatSoft,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              '${nextCheckup.weekNumber}',
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.primaryCoral,
+                                height: 1.0,
+                              ),
+                            ),
+                            const Text(
+                              '孕周',
+                              style: TextStyle(
+                                fontSize: 9.5,
+                                color: AppColors.primaryCoral,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    nextCheckup.title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 14.5,
                                     ),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                nextCheckup.title,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 16,
+                                  ),
                                 ),
+                                if (daysUntilCheckup != null)
+                                  StatusPill(
+                                    text: daysUntilCheckup <= 0
+                                        ? '近期'
+                                        : '$daysUntilCheckup 天后',
+                                    textColor: AppColors.wheatGold,
+                                    bgColor: AppColors.wheatSoft,
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              nextCheckup.description,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: AppColors.textSecondary,
                               ),
-                              const SizedBox(height: 4),
-                              Text(
-                                nextCheckup.description,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: AppColors.textSecondary,
-                                  height: 1.4,
-                                ),
-                              ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
-                        const Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(width: 4),
+                      const Icon(Icons.chevron_right_rounded,
+                          size: 18, color: AppColors.textMuted),
+                    ],
                   ),
                 )
               else
                 const BumpCard(
-                  child: Text('所有产检里程碑都已完成啦 🎉'),
+                  child: Text('所有产检里程碑都已完成'),
                 ),
               const SizedBox(height: 18),
 
-              // 准爸爸专属贴士 或 准妈妈今日轻打卡（带进度条）
+              // 准爸爸专属贴士 或 准妈妈今日打卡
               if (isDad) ...[
-                const SectionHeader(title: '👨‍🍼 给准爸爸的本周小贴士'),
-                const SizedBox(height: 6),
+                const SectionHeader(title: '给准爸爸的本周贴士'),
+                const SizedBox(height: 8),
                 BumpCard(
-                  backgroundColor: Theme.of(context).brightness == Brightness.dark
-                      ? AppColors.darkCard
-                      : AppColors.hazeSoft,
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('💡', style: TextStyle(fontSize: 22)),
+                      Container(
+                        width: 34,
+                        height: 34,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: AppColors.hazeSoft,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(
+                          Icons.lightbulb_outline_rounded,
+                          size: 18,
+                          color: AppColors.hazeBlue,
+                        ),
+                      ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
                           milestone.dadTip,
-                          style: const TextStyle(fontSize: 14, height: 1.55),
+                          style: const TextStyle(
+                            fontSize: 13,
+                            height: 1.55,
+                            color: AppColors.textPrimary,
+                          ),
                         ),
                       ),
                     ],
@@ -410,14 +513,12 @@ class HomeScreen extends ConsumerWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      '🌿 今日小满打卡',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
+                    const Text(
+                      '今日小满打卡',
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                     ),
                     Text(
-                      '$completedHabits / $totalHabits 已完成',
+                      '$completedHabits / $totalHabits',
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -428,33 +529,67 @@ class HomeScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 8),
                 BumpCard(
+                  padding: const EdgeInsets.all(14),
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       ClipRRect(
                         borderRadius: BorderRadius.circular(999),
                         child: LinearProgressIndicator(
                           value: totalHabits == 0 ? 0 : completedHabits / totalHabits,
-                          minHeight: 6,
+                          minHeight: 4,
                           backgroundColor: AppColors.sageSoft,
                           valueColor: const AlwaysStoppedAnimation(AppColors.sageGreen),
                         ),
                       ),
                       const SizedBox(height: 12),
                       Wrap(
-                        spacing: 10,
-                        runSpacing: 10,
+                        spacing: 8,
+                        runSpacing: 8,
                         children: appState.todayHabits.entries.map((entry) {
                           final done = entry.value;
-                          return FilterChip(
-                            selected: done,
-                            label: Text(entry.key),
-                            selectedColor: AppColors.sageSoft,
-                            checkmarkColor: AppColors.sageGreen,
-                            side: BorderSide(
-                              color: done ? AppColors.sageGreen : AppColors.borderWarm,
-                            ),
-                            onSelected: (_) =>
+                          return GestureDetector(
+                            onTap: () =>
                                 ref.read(bumpAppProvider.notifier).toggleHabit(entry.key),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 160),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 11, vertical: 7),
+                              decoration: BoxDecoration(
+                                color: done ? AppColors.sageSoft : AppColors.bgCream,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: done ? AppColors.sageGreen : AppColors.borderWarm,
+                                  width: 0.8,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    done
+                                        ? Icons.check_circle_rounded
+                                        : Icons.radio_button_unchecked_rounded,
+                                    size: 14,
+                                    color: done
+                                        ? AppColors.sageGreen
+                                        : AppColors.textMuted,
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    entry.key,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight:
+                                          done ? FontWeight.w600 : FontWeight.w500,
+                                      color: done
+                                          ? AppColors.sageGreen
+                                          : AppColors.textPrimary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                           );
                         }).toList(),
                       ),
@@ -470,17 +605,19 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-class _QuickToolTile extends StatelessWidget {
-  final String emoji;
+class _VectorToolTile extends StatelessWidget {
+  final IconData icon;
   final String label;
   final String? badge;
+  final Color iconColor;
   final Color bgColor;
   final VoidCallback onTap;
 
-  const _QuickToolTile({
-    required this.emoji,
+  const _VectorToolTile({
+    required this.icon,
     required this.label,
     this.badge,
+    required this.iconColor,
     required this.bgColor,
     required this.onTap,
   });
@@ -490,9 +627,9 @@ class _QuickToolTile extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(12),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
+        padding: const EdgeInsets.symmetric(vertical: 2),
         child: Column(
           children: [
             Stack(
@@ -504,9 +641,9 @@ class _QuickToolTile extends StatelessWidget {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: isDark ? AppColors.darkBorder : bgColor,
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(13),
                   ),
-                  child: Text(emoji, style: const TextStyle(fontSize: 19)),
+                  child: Icon(icon, size: 20, color: iconColor),
                 ),
                 if (badge != null)
                   Positioned(
@@ -533,7 +670,10 @@ class _QuickToolTile extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               label,
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+              style: const TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ],
         ),
