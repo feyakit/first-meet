@@ -58,14 +58,14 @@ class HomeScreen extends ConsumerWidget {
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // 顶部问候与家庭状态胶囊
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Expanded(
                     child: Column(
@@ -74,9 +74,9 @@ class HomeScreen extends ConsumerWidget {
                         Text(
                           '${_greeting()}，${config.nickname}',
                           style: const TextStyle(
-                            fontSize: 22,
+                            fontSize: 18,
                             fontWeight: FontWeight.w800,
-                            letterSpacing: -0.3,
+                            letterSpacing: -0.2,
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -86,7 +86,7 @@ class HomeScreen extends ConsumerWidget {
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             color: AppColors.textSecondary,
-                            fontSize: 13,
+                            fontSize: 12,
                           ),
                         ),
                       ],
@@ -103,20 +103,20 @@ class HomeScreen extends ConsumerWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
 
               // 升级版：柔珊瑚渐变主视觉孕周卡 + 圆形进度环
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   gradient: AppColors.heroGradient,
-                  borderRadius: BorderRadius.circular(24),
+                  borderRadius: BorderRadius.circular(20),
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.primaryCoral.withAlpha(65),
-                      blurRadius: 20,
-                      offset: const Offset(0, 10),
+                      color: AppColors.primaryCoral.withAlpha(55),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
                     ),
                   ],
                 ),
@@ -130,7 +130,7 @@ class HomeScreen extends ConsumerWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                 decoration: BoxDecoration(
                                   color: Colors.white.withAlpha(45),
                                   borderRadius: BorderRadius.circular(999),
@@ -139,12 +139,12 @@ class HomeScreen extends ConsumerWidget {
                                   '预产期 ${DateFormat('yyyy年MM月dd日').format(config.dueDate)}',
                                   style: const TextStyle(
                                     color: Colors.white,
-                                    fontSize: 12,
+                                    fontSize: 11,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
                               ),
-                              const SizedBox(height: 10),
+                              const SizedBox(height: 8),
                               Row(
                                 crossAxisAlignment: CrossAxisAlignment.baseline,
                                 textBaseline: TextBaseline.alphabetic,
@@ -152,7 +152,7 @@ class HomeScreen extends ConsumerWidget {
                                   Text(
                                     '${config.currentWeek}',
                                     style: const TextStyle(
-                                      fontSize: 38,
+                                      fontSize: 32,
                                       fontWeight: FontWeight.w800,
                                       color: Colors.white,
                                       height: 1.0,
@@ -162,19 +162,19 @@ class HomeScreen extends ConsumerWidget {
                                   Text(
                                     '周 + ${config.currentDayRemainder} 天',
                                     style: const TextStyle(
-                                      fontSize: 17,
+                                      fontSize: 15,
                                       fontWeight: FontWeight.w700,
                                       color: Colors.white,
                                     ),
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 6),
+                              const SizedBox(height: 4),
                               Text(
                                 '距离见面还有 ${config.daysRemaining} 天',
                                 style: TextStyle(
                                   color: Colors.white.withAlpha(230),
-                                  fontSize: 13,
+                                  fontSize: 12,
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
@@ -183,25 +183,25 @@ class HomeScreen extends ConsumerWidget {
                         ),
                         // 圆形孕周进度环 + 宝宝大小图标
                         SizedBox(
-                          width: 82,
-                          height: 82,
+                          width: 68,
+                          height: 68,
                           child: Stack(
                             alignment: Alignment.center,
                             children: [
                               SizedBox(
-                                width: 82,
-                                height: 82,
+                                width: 68,
+                                height: 68,
                                 child: CircularProgressIndicator(
                                   value: config.progress,
-                                  strokeWidth: 6,
+                                  strokeWidth: 5,
                                   backgroundColor: Colors.white.withAlpha(55),
                                   valueColor: const AlwaysStoppedAnimation(Colors.white),
                                   strokeCap: StrokeCap.round,
                                 ),
                               ),
                               Container(
-                                width: 64,
-                                height: 64,
+                                width: 54,
+                                height: 54,
                                 alignment: Alignment.center,
                                 decoration: BoxDecoration(
                                   color: Colors.white.withAlpha(235),
@@ -210,11 +210,11 @@ class HomeScreen extends ConsumerWidget {
                                 child: Column(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    Text(milestone.emoji, style: const TextStyle(fontSize: 24)),
+                                    Text(milestone.emoji, style: const TextStyle(fontSize: 20)),
                                     Text(
                                       '${(config.progress * 100).toStringAsFixed(0)}%',
                                       style: const TextStyle(
-                                        fontSize: 10,
+                                        fontSize: 9,
                                         fontWeight: FontWeight.w800,
                                         color: AppColors.primaryCoral,
                                       ),
@@ -227,39 +227,33 @@ class HomeScreen extends ConsumerWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 12),
                     // 小满物语条
                     Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                       decoration: BoxDecoration(
                         color: Colors.white.withAlpha(38),
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(14),
                       ),
-                      child: Row(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  '像${milestone.sizeName}一样大 · ${milestone.lengthText} · ${milestone.weightText}',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  milestone.babyNote,
-                                  style: TextStyle(
-                                    color: Colors.white.withAlpha(235),
-                                    fontSize: 12,
-                                    height: 1.4,
-                                  ),
-                                ),
-                              ],
+                          Text(
+                            '像${milestone.sizeName}一样大 · ${milestone.lengthText} · ${milestone.weightText}',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            milestone.babyNote,
+                            style: TextStyle(
+                              color: Colors.white.withAlpha(235),
+                              fontSize: 11,
+                              height: 1.35,
                             ),
                           ),
                         ],
@@ -268,11 +262,11 @@ class HomeScreen extends ConsumerWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
 
               // 四宫格微彩快捷工具栏
               BumpCard(
-                padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 10),
+                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
                 child: Row(
                   children: [
                     Expanded(
@@ -505,14 +499,14 @@ class _QuickToolTile extends StatelessWidget {
               clipBehavior: Clip.none,
               children: [
                 Container(
-                  width: 48,
-                  height: 48,
+                  width: 42,
+                  height: 42,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: isDark ? AppColors.darkBorder : bgColor,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(14),
                   ),
-                  child: Text(emoji, style: const TextStyle(fontSize: 22)),
+                  child: Text(emoji, style: const TextStyle(fontSize: 19)),
                 ),
                 if (badge != null)
                   Positioned(

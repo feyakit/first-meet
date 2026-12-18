@@ -123,6 +123,14 @@ class XiaoManApp extends ConsumerWidget {
         Locale('zh', 'CN'),
         Locale('en', 'US'),
       ],
+      builder: (context, child) {
+        final media = MediaQuery.of(context);
+        final clamped = media.textScaler.scale(1.0).clamp(0.85, 1.0);
+        return MediaQuery(
+          data: media.copyWith(textScaler: TextScaler.linear(clamped)),
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
       routerConfig: router,
     );
   }
@@ -137,6 +145,7 @@ class _MainScaffold extends StatelessWidget {
     return Scaffold(
       body: navigationShell,
       bottomNavigationBar: NavigationBar(
+        height: 64,
         selectedIndex: navigationShell.currentIndex,
         onDestinationSelected: (idx) => navigationShell.goBranch(
           idx,

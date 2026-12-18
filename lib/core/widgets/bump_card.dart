@@ -10,7 +10,7 @@ class BumpCard extends StatelessWidget {
   const BumpCard({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(16),
+    this.padding = const EdgeInsets.all(14),
     this.backgroundColor,
     this.onTap,
   });
@@ -26,15 +26,15 @@ class BumpCard extends StatelessWidget {
       padding: padding,
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: border),
         boxShadow: isDark
             ? null
             : [
                 BoxShadow(
-                  color: Colors.black.withAlpha(8),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
+                  color: Colors.black.withAlpha(6),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
                 ),
               ],
       ),
@@ -46,7 +46,7 @@ class BumpCard extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         child: card,
       ),
     );
