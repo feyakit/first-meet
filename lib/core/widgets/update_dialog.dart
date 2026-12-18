@@ -200,7 +200,7 @@ class _AppUpdateSheetState extends State<_AppUpdateSheet> {
                 decoration: BoxDecoration(
                   color: isDark
                       ? Colors.white.withAlpha(10)
-                      : AppColors.warmSurface,
+                      : AppColors.surfaceTint,
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: SingleChildScrollView(
