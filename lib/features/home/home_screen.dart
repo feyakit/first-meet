@@ -246,10 +246,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                   bgColor: AppColors.primarySoft,
                                 ),
                                 const SizedBox(height: 8),
-                                Row(
+                                Wrap(
+                                  spacing: 14,
+                                  runSpacing: 6,
                                   children: [
                                     _MiniStat(label: '身长', value: milestone.lengthText),
-                                    const SizedBox(width: 16),
                                     _MiniStat(label: '体重', value: milestone.weightText),
                                   ],
                                 ),

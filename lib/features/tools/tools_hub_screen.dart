@@ -87,54 +87,51 @@ class _ToolsHubScreenState extends ConsumerState<ToolsHubScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text('当前体重',
-                                    style: TextStyle(
-                                        fontSize: 11.5,
-                                        color: AppColors.textSecondary)),
-                                const SizedBox(height: 2),
-                                Row(
-                                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                                  textBaseline: TextBaseline.alphabetic,
-                                  children: [
-                                    Text(
-                                      latestWeight != null
-                                          ? latestWeight.toStringAsFixed(1)
-                                          : '--',
-                                      style: const TextStyle(
-                                        fontSize: 28,
-                                        fontWeight: FontWeight.w700,
-                                        fontFeatures: [FontFeature.tabularFigures()],
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text('当前体重',
+                                      style: TextStyle(
+                                          fontSize: 11.5,
+                                          color: AppColors.textSecondary)),
+                                  const SizedBox(height: 2),
+                                  Wrap(
+                                    crossAxisAlignment: WrapCrossAlignment.center,
+                                    spacing: 6,
+                                    runSpacing: 4,
+                                    children: [
+                                      Text(
+                                        latestWeight != null
+                                            ? '${latestWeight.toStringAsFixed(1)} kg'
+                                            : '-- kg',
+                                        style: const TextStyle(
+                                          fontSize: 22,
+                                          fontWeight: FontWeight.w700,
+                                          fontFeatures: [FontFeature.tabularFigures()],
+                                        ),
                                       ),
-                                    ),
-                                    const SizedBox(width: 4),
-                                    const Text('kg',
-                                        style: TextStyle(
-                                            fontSize: 12,
-                                            color: AppColors.textSecondary)),
-                                    if (gain != null) ...[
-                                      const SizedBox(width: 8),
-                                      StatusPill(
-                                        text:
-                                            '${gain >= 0 ? '+' : ''}${gain.toStringAsFixed(1)}kg',
-                                        textColor: AppColors.sageGreen,
-                                        bgColor: AppColors.sageSoft,
-                                      ),
+                                      if (gain != null)
+                                        StatusPill(
+                                          text:
+                                              '${gain >= 0 ? '+' : ''}${gain.toStringAsFixed(1)}kg',
+                                          textColor: AppColors.sageGreen,
+                                          bgColor: AppColors.sageSoft,
+                                        ),
                                     ],
-                                  ],
-                                ),
-                              ],
+                                  ),
+                                ],
+                              ),
                             ),
+                            const SizedBox(width: 8),
                             FilledButton.icon(
                               style: FilledButton.styleFrom(
                                 minimumSize: const Size(0, 38),
-                                padding: const EdgeInsets.symmetric(horizontal: 14),
+                                padding: const EdgeInsets.symmetric(horizontal: 12),
                               ),
                               onPressed: () => context.push('/tools/metrics'),
                               icon: const Icon(CupertinoIcons.add, size: 15),
-                              label: const Text('记体重', style: TextStyle(fontSize: 13)),
+                              label: const Text('记体重', style: TextStyle(fontSize: 12.5)),
                             ),
                           ],
                         ),
