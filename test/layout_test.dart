@@ -32,14 +32,15 @@ void main() {
     expect(find.textContaining(code), findsNothing);
     expect(find.text('设置').hitTestable(), findsOneWidget);
   });
-  testWidgets('compact dashboard keeps shortcuts and record details readable',
+
+  testWidgets('compact dashboard keeps shortcuts and health records readable',
       (tester) async {
     await openApp(tester);
     final shortcuts = tester.getBottomLeft(find.text('数胎动')).dy;
     final nav = tester.getTopLeft(find.text('记录')).dy;
     await tester.tap(find.text('记录'));
     await tester.pumpAndSettle();
-    expect(find.text('记录与工具'), findsOneWidget);
+    expect(find.text('健康记录'), findsOneWidget);
     expect(tester.takeException(), isNull);
     expect(shortcuts, lessThan(nav - 32));
     expect(find.bySemanticsLabel('记录'), findsOneWidget);
@@ -50,8 +51,5 @@ void main() {
             .flagsCollection
             .isSelected,
         Tristate.isTrue);
-    await tester.ensureVisible(find.text('今日状态标签'));
-    await tester.pumpAndSettle();
-    expect(tester.getBottomLeft(find.text('今日状态标签')).dy, lessThan(nav - 32));
   });
 }

@@ -17,6 +17,7 @@ import 'features/health_metrics/health_metrics_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/kick_counter/kick_counter_screen.dart';
 import 'features/onboarding/onboarding_screen.dart';
+import 'features/profile/profile_screen.dart';
 import 'features/settings/settings_screen.dart';
 import 'features/tools/tools_hub_screen.dart';
 
@@ -76,12 +77,18 @@ class XiaoManApp extends ConsumerWidget {
             StatefulShellBranch(
               routes: [
                 GoRoute(
-                  path: '/checklist',
-                  builder: (_, __) => const ChecklistAndDiaryScreen(),
+                  path: '/profile',
+                  builder: (_, __) => const ProfileScreen(),
                 ),
               ],
             ),
           ],
+        ),
+        GoRoute(
+          path: '/checklist-detail',
+          builder: (_, state) => ChecklistAndDiaryScreen(
+            initialTab: int.tryParse(state.uri.queryParameters['tab'] ?? '0') ?? 0,
+          ),
         ),
         GoRoute(
           path: '/tools/kicks',
@@ -153,10 +160,10 @@ class _MainScaffold extends StatelessWidget {
   const _MainScaffold({required this.navigationShell});
 
   static const _tabs = [
-    (CupertinoIcons.sun_max, CupertinoIcons.sun_max_fill, '今天'),
-    (CupertinoIcons.heart, CupertinoIcons.heart_fill, '记录'),
+    (CupertinoIcons.sun_max, CupertinoIcons.sun_max_fill, '孕期'),
+    (CupertinoIcons.waveform_path_ecg, CupertinoIcons.waveform_path_ecg, '记录'),
     (CupertinoIcons.calendar, CupertinoIcons.calendar_today, '产检'),
-    (CupertinoIcons.square_list, CupertinoIcons.square_list_fill, '清单'),
+    (CupertinoIcons.person, CupertinoIcons.person_fill, '我的'),
   ];
 
   @override

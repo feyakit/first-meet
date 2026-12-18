@@ -11,15 +11,22 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/bump_card.dart';
 
 class ChecklistAndDiaryScreen extends ConsumerStatefulWidget {
-  const ChecklistAndDiaryScreen({super.key});
+  final int initialTab;
+  const ChecklistAndDiaryScreen({super.key, this.initialTab = 0});
 
   @override
   ConsumerState<ChecklistAndDiaryScreen> createState() => _ChecklistAndDiaryScreenState();
 }
 
 class _ChecklistAndDiaryScreenState extends ConsumerState<ChecklistAndDiaryScreen> {
-  int _tabIndex = 0;
+  late int _tabIndex;
   String _selectedCategory = 'all';
+
+  @override
+  void initState() {
+    super.initState();
+    _tabIndex = widget.initialTab;
+  }
 
   static const _categories = {
     'all': '全部',
@@ -196,18 +203,22 @@ class _ChecklistAndDiaryScreenState extends ConsumerState<ChecklistAndDiaryScree
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 12, 12, 10),
+                padding: const EdgeInsets.fromLTRB(8, 8, 12, 8),
                 child: Row(
                   children: [
+                    IconButton(
+                      icon: const Icon(CupertinoIcons.back, size: 22),
+                      onPressed: () => context.pop(),
+                    ),
                     const Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('清单与时光',
-                              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
-                          SizedBox(height: 2),
-                          Text('共享待产包与孕期日记',
-                              style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                          Text('待产包与日记',
+                              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                          SizedBox(height: 1),
+                          Text('共享待产包与孕期时光',
+                              style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
                         ],
                       ),
                     ),
@@ -217,11 +228,6 @@ class _ChecklistAndDiaryScreenState extends ConsumerState<ChecklistAndDiaryScree
                           size: 23, color: AppColors.primaryCoral),
                       onPressed:
                           _tabIndex == 0 ? _showAddChecklistDialog : _showAddDiaryDialog,
-                    ),
-                    IconButton(
-                      tooltip: '设置与双人同步',
-                      icon: const Icon(CupertinoIcons.gear_alt, size: 22),
-                      onPressed: () => context.push('/settings'),
                     ),
                   ],
                 ),

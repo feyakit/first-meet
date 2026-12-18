@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,8 +10,16 @@ import '../../core/services/app_state.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/bump_card.dart';
 
-class HomeScreen extends ConsumerWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  int? _viewingWeek;
+  int _guideTab = 0; // 0: 宝宝发育, 1: 妈妈/爸爸贴士
 
   static const _moodOptions = [
     '状态不错',
@@ -32,10 +39,13 @@ class HomeScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final appState = ref.watch(bumpAppProvider);
     final config = appState.config;
-    final milestone = PregnancyData.milestoneForWeek(config.currentWeek);
+    final actualWeek = config.currentWeek.clamp(4, 40);
+    final displayWeek = (_viewingWeek ?? actualWeek).clamp(4, 40);
+    final isViewingCurrent = displayWeek == actualWeek;
+    final milestone = PregnancyData.milestoneForWeek(displayWeek);
     final isDad = config.role == 'dad';
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
@@ -54,17 +64,6 @@ class HomeScreen extends ConsumerWidget {
           s.startTime.month == now.month &&
           s.startTime.day == now.day;
     }).length;
-
-    final weights =
-        appState.healthMetrics.where((m) => m.metricType == 'weight').toList();
-    final latestWeightStr = weights.isEmpty
-        ? (config.preWeightKg != null
-            ? '${config.preWeightKg!.toStringAsFixed(1)}kg'
-            : '--')
-        : '${weights.first.valuePrimary.toStringAsFixed(1)}kg';
-
-    final bagChecked = appState.checklist.where((e) => e.isChecked).length;
-    final bagTotal = appState.checklist.length;
 
     final completedHabits = appState.todayHabits.values.where((v) => v).length;
     final totalHabits = appState.todayHabits.length;
@@ -87,6 +86,7 @@ class HomeScreen extends ConsumerWidget {
         : width > 716
             ? (width - 680) / 2
             : 18.0;
+
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: AmbientMeshBackground(
@@ -94,9 +94,9 @@ class HomeScreen extends ConsumerWidget {
           child: SingleChildScrollView(
             padding: EdgeInsets.fromLTRB(gutter, 10, gutter, 20),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // 顶部通透状态栏
+                // 顶部栏：问候 + 隐私安全的设置按钮
                 Row(
                   children: [
                     Expanded(
@@ -109,7 +109,7 @@ class HomeScreen extends ConsumerWidget {
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               fontSize: 18,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w700,
                               letterSpacing: -0.2,
                             ),
                           ),
@@ -127,272 +127,196 @@ class HomeScreen extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    TextButton.icon(
-                      onPressed: () => context.push('/settings'),
-                      style: TextButton.styleFrom(
-                        minimumSize: const Size(72, 48),
-                        backgroundColor: Theme.of(context)
-                            .colorScheme
-                            .surface
-                            .withAlpha(170),
-                        foregroundColor:
-                            Theme.of(context).colorScheme.onSurface,
+                    GestureDetector(
+                      onTap: () => context.push('/settings'),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 11, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? AppColors.darkCard.withAlpha(190)
+                              : Colors.white.withAlpha(195),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: Colors.white.withAlpha(isDark ? 28 : 235),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              CupertinoIcons.gear_alt,
+                              size: 14,
+                              color: isDad
+                                  ? AppColors.hazeBlue
+                                  : AppColors.primaryCoral,
+                            ),
+                            const SizedBox(width: 4),
+                            const Text(
+                              '设置',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      icon: const Icon(CupertinoIcons.gear, size: 18),
-                      label: const Text('设置'),
                     ),
                   ],
                 ),
 
                 const SizedBox(height: 14),
 
-                // 开放式发光轨道主视觉（比例精调，紧凑不空荡）
-                SizedBox(
-                  width: 174,
-                  height: 174,
-                  child: Stack(
-                    alignment: Alignment.center,
+                // 宝宝树风格：可翻阅孕周主成长卡（毛玻璃通透版）
+                GlassCard(
+                  padding: const EdgeInsets.all(16),
+                  radius: 24,
+                  child: Column(
                     children: [
-                      ClipOval(
-                        child: BackdropFilter(
-                          filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-                          child: Container(
-                            width: 156,
-                            height: 156,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: isDark
-                                  ? AppColors.darkCard.withAlpha(150)
-                                  : Colors.white.withAlpha(170),
-                              border: Border.all(
-                                color:
-                                    Colors.white.withAlpha(isDark ? 25 : 230),
-                                width: 1.1,
-                              ),
-                              boxShadow: isDark
-                                  ? null
-                                  : [
-                                      BoxShadow(
-                                        color: AppColors.primaryCoral
-                                            .withAlpha(24),
-                                        blurRadius: 28,
-                                        spreadRadius: 2,
+                      // 孕周切换条
+                      Row(
+                        children: [
+                          _CircleNavBtn(
+                            icon: CupertinoIcons.chevron_left,
+                            onTap: displayWeek > 4
+                                ? () => setState(() => _viewingWeek = displayWeek - 1)
+                                : null,
+                          ),
+                          Expanded(
+                            child: Column(
+                              children: [
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      isViewingCurrent
+                                          ? '孕 ${config.currentWeek} 周 + ${config.currentDayRemainder} 天'
+                                          : '预览 · 孕 $displayWeek 周',
+                                      style: const TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    if (!isViewingCurrent) ...[
+                                      const SizedBox(width: 6),
+                                      GestureDetector(
+                                        onTap: () => setState(() => _viewingWeek = null),
+                                        child: const StatusPill(
+                                          text: '回本周',
+                                          textColor: AppColors.primaryCoral,
+                                          bgColor: AppColors.primarySoft,
+                                        ),
                                       ),
                                     ],
-                            ),
-                          ),
-                        ),
-                      ),
-                      CustomPaint(
-                        size: const Size(172, 172),
-                        painter: _OrbitalProgressPainter(
-                          progress: config.progress,
-                          isDark: isDark,
-                        ),
-                      ),
-                      Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            '第 ${config.gestationalDays} 天',
-                            style: const TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w500,
-                              letterSpacing: 0.8,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                          const SizedBox(height: 1),
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.baseline,
-                            textBaseline: TextBaseline.alphabetic,
-                            children: [
-                              Text(
-                                '${config.currentWeek}',
-                                style: const TextStyle(
-                                  fontSize: 42,
-                                  fontWeight: FontWeight.w300,
-                                  height: 1.05,
-                                  fontFeatures: [FontFeature.tabularFigures()],
+                                  ],
                                 ),
-                              ),
-                              const SizedBox(width: 2),
-                              Text(
-                                '周+${config.currentDayRemainder}',
-                                style: const TextStyle(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w500,
-                                  color: AppColors.textSecondary,
+                                const SizedBox(height: 2),
+                                Text(
+                                  '第 ${config.gestationalDays} 天 · 距预产期还有 ${config.daysRemaining} 天',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: AppColors.textSecondary,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                          const SizedBox(height: 4),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: AppColors.primaryCoral
-                                  .withAlpha(isDark ? 45 : 22),
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              '还有 ${config.daysRemaining} 天见面',
-                              style: const TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.primaryCoral,
-                              ),
-                            ),
+                          _CircleNavBtn(
+                            icon: CupertinoIcons.chevron_right,
+                            onTap: displayWeek < 40
+                                ? () => setState(() => _viewingWeek = displayWeek + 1)
+                                : null,
                           ),
                         ],
                       ),
-                    ],
-                  ),
-                ),
 
-                const SizedBox(height: 10),
-                Text(
-                  '约${milestone.sizeName}大小  ·  ${milestone.lengthText}  ·  ${milestone.weightText}',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                      fontSize: 14, fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  milestone.babyNote,
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 11.5,
-                    height: 1.4,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
+                      const SizedBox(height: 14),
 
-                const SizedBox(height: 14),
-
-                // 常用工具
-                GlassCard(
-                  padding:
-                      const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
-                  radius: 24,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+                      // 核心发育数据 + 右侧纤细进度环
                       Row(
                         children: [
                           Expanded(
-                            child: _GlassToolButton(
-                              icon: CupertinoIcons.hand_draw,
-                              label: '数胎动',
-                              badge: todayKicks > 0 ? '$todayKicks' : null,
-                              gradient: const [
-                                Color(0xFFFF8BA7),
-                                Color(0xFFEA6B8B)
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                StatusPill(
+                                  text: '像${milestone.sizeName}一样大',
+                                  textColor: AppColors.primaryCoral,
+                                  bgColor: AppColors.primarySoft,
+                                ),
+                                const SizedBox(height: 8),
+                                Row(
+                                  children: [
+                                    _MiniStat(label: '身长', value: milestone.lengthText),
+                                    const SizedBox(width: 16),
+                                    _MiniStat(label: '体重', value: milestone.weightText),
+                                  ],
+                                ),
                               ],
-                              onTap: () => context.push('/tools/kicks'),
                             ),
                           ),
-                          Expanded(
-                            child: _GlassToolButton(
-                              icon: CupertinoIcons.timer,
-                              label: '记宫缩',
-                              gradient: const [
-                                Color(0xFFF6C270),
-                                Color(0xFFE09F46)
+                          SizedBox(
+                            width: 72,
+                            height: 72,
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                CustomPaint(
+                                  size: const Size(72, 72),
+                                  painter: _CompactRingPainter(
+                                    progress: (displayWeek / 40.0).clamp(0.05, 1.0),
+                                    isDark: isDark,
+                                  ),
+                                ),
+                                Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      '${((displayWeek / 40.0) * 100).round()}%',
+                                      style: const TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w700,
+                                        fontFeatures: [FontFeature.tabularFigures()],
+                                      ),
+                                    ),
+                                    const Text(
+                                      '孕期',
+                                      style: TextStyle(
+                                        fontSize: 9.5,
+                                        color: AppColors.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ],
-                              onTap: () => context.push('/tools/contractions'),
-                            ),
-                          ),
-                          Expanded(
-                            child: _GlassToolButton(
-                              icon: CupertinoIcons.waveform_path_ecg,
-                              label: '体征曲线',
-                              gradient: const [
-                                Color(0xFF6AD0A8),
-                                Color(0xFF42A883)
-                              ],
-                              onTap: () => context.push('/tools/metrics'),
-                            ),
-                          ),
-                          Expanded(
-                            child: _GlassToolButton(
-                              icon: CupertinoIcons.sparkles,
-                              label: 'AI 助手',
-                              gradient: const [
-                                Color(0xFF8EA8FF),
-                                Color(0xFF5D8BF4)
-                              ],
-                              onTap: () => context.push('/ai-assistant'),
                             ),
                           ),
                         ],
                       ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 10),
-                // 新增 1：今日健康数据三联毛玻璃卡
-                Row(
-                  children: [
-                    Expanded(
-                      child: _MetricMiniGlass(
-                        label: '今日胎动',
-                        value: '$todayKicks 次',
-                        accent: AppColors.primaryCoral,
-                        onTap: () => context.push('/tools/kicks'),
-                      ),
-                    ),
-                    const SizedBox(width: 9),
-                    Expanded(
-                      child: _MetricMiniGlass(
-                        label: '当前体重',
-                        value: latestWeightStr,
-                        accent: AppColors.sageGreen,
-                        onTap: () => context.push('/tools/metrics'),
-                      ),
-                    ),
-                    const SizedBox(width: 9),
-                    Expanded(
-                      child: _MetricMiniGlass(
-                        label: '待产包',
-                        value: '$bagChecked/$bagTotal',
-                        accent: AppColors.hazeBlue,
-                        onTap: () => context.go('/checklist'),
-                      ),
-                    ),
-                  ],
-                ),
 
-                const SizedBox(height: 10),
+                      const SizedBox(height: 14),
 
-                // 新增 2：「能不能吃」毛玻璃搜索条
-                GlassCard(
-                  onTap: () => context.push('/food-guide'),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-                  radius: 16,
-                  child: const Row(
-                    children: [
-                      Icon(CupertinoIcons.search,
-                          size: 16, color: AppColors.primaryCoral),
-                      SizedBox(width: 8),
-                      Expanded(
+                      // 宝宝发育 / 妈妈贴士 双标签切换
+                      SoftSegmentedSwitch<int>(
+                        items: [
+                          const (0, '宝宝发育'),
+                          (1, isDad ? '准爸爸贴士' : '本周贴士'),
+                        ],
+                        selected: _guideTab,
+                        onChanged: (v) => setState(() => _guideTab = v),
+                      ),
+                      const SizedBox(height: 10),
+                      Align(
+                        alignment: Alignment.centerLeft,
                         child: Text(
-                          '孕期能不能吃？查食物',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                              fontSize: 12.5, color: AppColors.textSecondary),
+                          _guideTab == 0 ? milestone.babyNote : milestone.dadTip,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            height: 1.5,
+                            color: AppColors.textSecondary,
+                          ),
                         ),
-                      ),
-                      StatusPill(
-                        text: '速查',
-                        textColor: AppColors.primaryCoral,
-                        bgColor: AppColors.primarySoft,
                       ),
                     ],
                   ),
@@ -400,97 +324,69 @@ class HomeScreen extends ConsumerWidget {
 
                 const SizedBox(height: 12),
 
+                // 唯一一排 4 个高频工具入口（无重复三联卡、无重复搜索条）
+                GlassCard(
+                  padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+                  radius: 22,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: _HomeToolIcon(
+                          icon: CupertinoIcons.search,
+                          label: '能不能吃',
+                          gradient: const [Color(0xFFFFA57A), Color(0xFFE87A5D)],
+                          onTap: () => context.push('/food-guide'),
+                        ),
+                      ),
+                      Expanded(
+                        child: _HomeToolIcon(
+                          icon: CupertinoIcons.hand_draw,
+                          label: '数胎动',
+                          badge: todayKicks > 0 ? '$todayKicks' : null,
+                          gradient: const [Color(0xFFFF8BA7), Color(0xFFEA6B8B)],
+                          onTap: () => context.push('/tools/kicks'),
+                        ),
+                      ),
+                      Expanded(
+                        child: _HomeToolIcon(
+                          icon: CupertinoIcons.timer,
+                          label: '记宫缩',
+                          gradient: const [Color(0xFFF6C270), Color(0xFFE09F46)],
+                          onTap: () => context.push('/tools/contractions'),
+                        ),
+                      ),
+                      Expanded(
+                        child: _HomeToolIcon(
+                          icon: CupertinoIcons.sparkles,
+                          label: 'AI 助手',
+                          gradient: const [Color(0xFF8EA8FF), Color(0xFF5D8BF4)],
+                          onTap: () => context.push('/ai-assistant'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 12),
+
+                // 美柚风格：今日记录流（状态症状 + 小满打卡合一）
                 GlassCard(
                   padding: const EdgeInsets.all(15),
-                  radius: 24,
+                  radius: 22,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (nextCheckup != null) ...[
-                        InkWell(
-                          onTap: () =>
-                              context.push('/checkups/${nextCheckup.id}'),
-                          borderRadius: BorderRadius.circular(12),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 38,
-                                height: 38,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: AppColors.primarySoft
-                                      .withAlpha(isDark ? 35 : 220),
-                                  borderRadius: BorderRadius.circular(11),
-                                ),
-                                child: Text(
-                                  '${nextCheckup.weekNumber}周',
-                                  style: const TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.primaryCoral,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 11),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Wrap(
-                                      children: [
-                                        const Text('下次产检',
-                                            style: TextStyle(
-                                                fontSize: 11,
-                                                color:
-                                                    AppColors.textSecondary)),
-                                        if (daysUntilCheckup != null) ...[
-                                          const SizedBox(width: 6),
-                                          Text(
-                                            daysUntilCheckup <= 0
-                                                ? '· 就在近期'
-                                                : '· $daysUntilCheckup 天后',
-                                            style: const TextStyle(
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.w600,
-                                              color: AppColors.primaryCoral,
-                                            ),
-                                          ),
-                                        ],
-                                      ],
-                                    ),
-                                    const SizedBox(height: 1),
-                                    Text(
-                                      nextCheckup.title,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                          fontSize: 13.5,
-                                          fontWeight: FontWeight.w600),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const Icon(CupertinoIcons.chevron_right,
-                                  size: 14, color: AppColors.textMuted),
-                            ],
-                          ),
-                        ),
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 12),
-                          child: Divider(height: 1),
-                        ),
-                      ],
-                      // 新增 3：今日心情与症状快记
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text('今日状态与症状',
-                              style: TextStyle(
-                                  fontSize: 14, fontWeight: FontWeight.w600)),
+                          const Text(
+                            '今日状态',
+                            style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+                          ),
                           Text(
                             appState.todayMoods.isEmpty
-                                ? '点击记录'
-                                : '已记 ${appState.todayMoods.length} 项',
+                                ? '点击记录感受'
+                                : '已选 ${appState.todayMoods.length} 项',
                             style: const TextStyle(
                                 fontSize: 11, color: AppColors.textSecondary),
                           ),
@@ -503,17 +399,15 @@ class HomeScreen extends ConsumerWidget {
                         children: _moodOptions.map((mood) {
                           final selected = appState.todayMoods.contains(mood);
                           return GestureDetector(
-                            onTap: () => ref
-                                .read(bumpAppProvider.notifier)
-                                .toggleMood(mood),
+                            onTap: () =>
+                                ref.read(bumpAppProvider.notifier).toggleMood(mood),
                             child: AnimatedContainer(
                               duration: const Duration(milliseconds: 160),
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 10, vertical: 5.5),
                               decoration: BoxDecoration(
                                 color: selected
-                                    ? AppColors.primaryCoral
-                                        .withAlpha(isDark ? 55 : 26)
+                                    ? AppColors.primaryCoral.withAlpha(isDark ? 55 : 24)
                                     : (isDark
                                         ? Colors.white.withAlpha(10)
                                         : Colors.white.withAlpha(165)),
@@ -523,8 +417,7 @@ class HomeScreen extends ConsumerWidget {
                                       ? AppColors.primaryCoral.withAlpha(160)
                                       : (isDark
                                           ? Colors.white.withAlpha(20)
-                                          : const Color(0xFF1B1C22)
-                                              .withAlpha(16)),
+                                          : const Color(0xFF1B1C22).withAlpha(16)),
                                   width: 0.8,
                                 ),
                               ),
@@ -532,9 +425,8 @@ class HomeScreen extends ConsumerWidget {
                                 mood,
                                 style: TextStyle(
                                   fontSize: 11.5,
-                                  fontWeight: selected
-                                      ? FontWeight.w600
-                                      : FontWeight.w500,
+                                  fontWeight:
+                                      selected ? FontWeight.w600 : FontWeight.w500,
                                   color: selected
                                       ? AppColors.primaryCoral
                                       : (isDark
@@ -546,167 +438,148 @@ class HomeScreen extends ConsumerWidget {
                           );
                         }).toList(),
                       ),
-
                       const Padding(
                         padding: EdgeInsets.symmetric(vertical: 12),
                         child: Divider(height: 1),
                       ),
-
-                      // 今日小满打卡 或 准爸爸贴士
-                      if (isDad)
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Icon(CupertinoIcons.lightbulb,
-                                size: 17, color: AppColors.hazeBlue),
-                            const SizedBox(width: 9),
-                            Expanded(
-                              child: Text(
-                                milestone.dadTip,
-                                style: const TextStyle(
-                                    fontSize: 12,
-                                    height: 1.5,
-                                    color: AppColors.textSecondary),
-                              ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            '今日小满打卡',
+                            style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+                          ),
+                          Text(
+                            '$completedHabits / $totalHabits',
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.sageGreen,
                             ),
-                          ],
-                        )
-                      else ...[
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Text('今日小满打卡',
-                                style: TextStyle(
-                                    fontSize: 14, fontWeight: FontWeight.w600)),
-                            Text(
-                              '$completedHabits / $totalHabits',
-                              style: const TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.sageGreen,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 7,
-                          runSpacing: 7,
-                          children: appState.todayHabits.entries.map((entry) {
-                            final done = entry.value;
-                            return GestureDetector(
-                              onTap: () => ref
-                                  .read(bumpAppProvider.notifier)
-                                  .toggleHabit(entry.key),
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 160),
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 10, vertical: 5.5),
-                                decoration: BoxDecoration(
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 7,
+                        runSpacing: 7,
+                        children: appState.todayHabits.entries.map((entry) {
+                          final done = entry.value;
+                          return GestureDetector(
+                            onTap: () =>
+                                ref.read(bumpAppProvider.notifier).toggleHabit(entry.key),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 160),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 5.5),
+                              decoration: BoxDecoration(
+                                color: done
+                                    ? AppColors.sageGreen.withAlpha(isDark ? 50 : 24)
+                                    : (isDark
+                                        ? Colors.white.withAlpha(10)
+                                        : Colors.white.withAlpha(165)),
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(
                                   color: done
-                                      ? AppColors.sageGreen
-                                          .withAlpha(isDark ? 50 : 26)
+                                      ? AppColors.sageGreen.withAlpha(150)
                                       : (isDark
-                                          ? Colors.white.withAlpha(10)
-                                          : Colors.white.withAlpha(165)),
-                                  borderRadius: BorderRadius.circular(999),
-                                  border: Border.all(
-                                    color: done
-                                        ? AppColors.sageGreen.withAlpha(150)
-                                        : (isDark
-                                            ? Colors.white.withAlpha(20)
-                                            : const Color(0xFF1B1C22)
-                                                .withAlpha(16)),
-                                    width: 0.8,
-                                  ),
+                                          ? Colors.white.withAlpha(20)
+                                          : const Color(0xFF1B1C22).withAlpha(16)),
+                                  width: 0.8,
                                 ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      done
-                                          ? CupertinoIcons.checkmark_circle_fill
-                                          : CupertinoIcons.circle,
-                                      size: 13,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    done
+                                        ? CupertinoIcons.checkmark_circle_fill
+                                        : CupertinoIcons.circle,
+                                    size: 13,
+                                    color: done
+                                        ? AppColors.sageGreen
+                                        : AppColors.textMuted,
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    entry.key,
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight:
+                                          done ? FontWeight.w600 : FontWeight.w500,
                                       color: done
                                           ? AppColors.sageGreen
-                                          : AppColors.textMuted,
+                                          : (isDark
+                                              ? AppColors.darkTextPrimary
+                                              : AppColors.textPrimary),
                                     ),
-                                    const SizedBox(width: 5),
-                                    Text(
-                                      entry.key,
-                                      style: TextStyle(
-                                        fontSize: 11.5,
-                                        fontWeight: done
-                                            ? FontWeight.w600
-                                            : FontWeight.w500,
-                                        color: done
-                                            ? AppColors.sageGreen
-                                            : (isDark
-                                                ? AppColors.darkTextPrimary
-                                                : AppColors.textPrimary),
-                                      ),
-                                    ),
-                                  ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ],
+                  ),
+                ),
+
+                if (nextCheckup != null) ...[
+                  const SizedBox(height: 12),
+                  GlassCard(
+                    onTap: () => context.push('/checkups/${nextCheckup.id}'),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    radius: 18,
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 36,
+                          height: 36,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: AppColors.primarySoft,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            '${nextCheckup.weekNumber}周',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.primaryCoral,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '下次产检${daysUntilCheckup != null ? (daysUntilCheckup <= 0 ? ' · 就在近期' : ' · $daysUntilCheckup 天后') : ''}',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: AppColors.primaryCoral,
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
-                            );
-                          }).toList(),
+                              Text(
+                                nextCheckup.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
+                        const Icon(CupertinoIcons.chevron_right,
+                            size: 14, color: AppColors.textMuted),
                       ],
-                    ],
+                    ),
                   ),
-                ),
-
-                const SizedBox(height: 12),
-
-                // 新增 4：住院紧急联系卡快捷入口
-                GlassCard(
-                  onTap: () => context.push('/emergency-card'),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
-                  radius: 20,
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 36,
-                        height: 36,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: AppColors.alertSoft,
-                          borderRadius: BorderRadius.circular(11),
-                        ),
-                        child: const Icon(CupertinoIcons.phone_fill,
-                            size: 17, color: AppColors.alertRed),
-                      ),
-                      const SizedBox(width: 11),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text('住院紧急联系卡',
-                                style: TextStyle(
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w600)),
-                            const SizedBox(height: 1),
-                            Text(
-                              config.hospitalName.isEmpty
-                                  ? '点击填写建档医院、产科急诊与伴侣电话'
-                                  : '${config.hospitalName} · 血型 ${config.bloodType.isEmpty ? "待填" : config.bloodType}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                  fontSize: 11.5,
-                                  color: AppColors.textSecondary),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Icon(CupertinoIcons.chevron_right,
-                          size: 14, color: AppColors.textMuted),
-                    ],
-                  ),
-                ),
+                ],
               ],
             ),
           ),
@@ -716,58 +589,61 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-class _MetricMiniGlass extends StatelessWidget {
-  final String label;
-  final String value;
-  final Color accent;
-  final VoidCallback onTap;
-
-  const _MetricMiniGlass({
-    required this.label,
-    required this.value,
-    required this.accent,
-    required this.onTap,
-  });
+class _CircleNavBtn extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback? onTap;
+  const _CircleNavBtn({required this.icon, this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    return GlassCard(
+    return GestureDetector(
       onTap: onTap,
-      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
-      radius: 16,
-      child: Column(
-        children: [
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 14.5,
-              fontWeight: FontWeight.w700,
-              color: accent,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            style:
-                const TextStyle(fontSize: 12, color: AppColors.textSecondary),
-          ),
-        ],
+      child: Container(
+        width: 30,
+        height: 30,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: onTap == null
+              ? Colors.transparent
+              : AppColors.primarySoft.withAlpha(160),
+        ),
+        child: Icon(
+          icon,
+          size: 15,
+          color: onTap == null ? AppColors.textMuted.withAlpha(80) : AppColors.primaryCoral,
+        ),
       ),
     );
   }
 }
 
-class _GlassToolButton extends StatelessWidget {
+class _MiniStat extends StatelessWidget {
+  final String label;
+  final String value;
+  const _MiniStat({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: const TextStyle(fontSize: 10.5, color: AppColors.textSecondary)),
+        const SizedBox(height: 2),
+        Text(value, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
+      ],
+    );
+  }
+}
+
+class _HomeToolIcon extends StatelessWidget {
   final IconData icon;
   final String label;
   final String? badge;
   final List<Color> gradient;
   final VoidCallback onTap;
 
-  const _GlassToolButton({
+  const _HomeToolIcon({
     required this.icon,
     required this.label,
     this.badge,
@@ -798,7 +674,7 @@ class _GlassToolButton extends StatelessWidget {
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: gradient.last.withAlpha(60),
+                      color: gradient.last.withAlpha(55),
                       blurRadius: 10,
                       offset: const Offset(0, 4),
                     ),
@@ -811,8 +687,7 @@ class _GlassToolButton extends StatelessWidget {
                   right: -2,
                   top: -2,
                   child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                     decoration: BoxDecoration(
                       color: AppColors.textPrimary,
                       borderRadius: BorderRadius.circular(999),
@@ -832,7 +707,9 @@ class _GlassToolButton extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             label,
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500),
           ),
         ],
       ),
@@ -840,57 +717,50 @@ class _GlassToolButton extends StatelessWidget {
   }
 }
 
-class _OrbitalProgressPainter extends CustomPainter {
+class _CompactRingPainter extends CustomPainter {
   final double progress;
   final bool isDark;
-
-  _OrbitalProgressPainter({required this.progress, required this.isDark});
+  _CompactRingPainter({required this.progress, required this.isDark});
 
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
-    final radius = size.width / 2 - 5;
+    final radius = size.width / 2 - 4;
     final rect = Rect.fromCircle(center: center, radius: radius);
 
-    final trackPaint = Paint()
-      ..color =
-          isDark ? Colors.white.withAlpha(22) : Colors.white.withAlpha(190)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 5.0;
-    canvas.drawCircle(center, radius, trackPaint);
-
-    final sweep = (2 * math.pi * progress.clamp(0.02, 1.0));
-    final arcPaint = Paint()
-      ..shader = const SweepGradient(
-        startAngle: -math.pi / 2,
-        endAngle: 3 * math.pi / 2,
-        colors: [
-          Color(0xFFFF8BA7),
-          Color(0xFFB596FF),
-          Color(0xFF7CA7FF),
-          Color(0xFFFF8BA7),
-        ],
-      ).createShader(rect)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 5.0
-      ..strokeCap = StrokeCap.round;
-
-    canvas.drawArc(rect, -math.pi / 2, sweep, false, arcPaint);
-
-    final angle = -math.pi / 2 + sweep;
-    final dotCenter = Offset(
-      center.dx + radius * math.cos(angle),
-      center.dy + radius * math.sin(angle),
-    );
     canvas.drawCircle(
-      dotCenter,
-      6.0,
-      Paint()..color = const Color(0xFFFF8BA7).withAlpha(90),
+      center,
+      radius,
+      Paint()
+        ..color = isDark ? Colors.white.withAlpha(24) : AppColors.surfaceTint
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 5,
     );
-    canvas.drawCircle(dotCenter, 3.6, Paint()..color = Colors.white);
+
+    final sweep = 2 * math.pi * progress.clamp(0.03, 1.0);
+    canvas.drawArc(
+      rect,
+      -math.pi / 2,
+      sweep,
+      false,
+      Paint()
+        ..shader = const SweepGradient(
+          startAngle: -math.pi / 2,
+          endAngle: 3 * math.pi / 2,
+          colors: [
+            Color(0xFFFF8BA7),
+            Color(0xFFB596FF),
+            Color(0xFF7CA7FF),
+            Color(0xFFFF8BA7),
+          ],
+        ).createShader(rect)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 5
+        ..strokeCap = StrokeCap.round,
+    );
   }
 
   @override
-  bool shouldRepaint(covariant _OrbitalProgressPainter oldDelegate) =>
+  bool shouldRepaint(covariant _CompactRingPainter oldDelegate) =>
       oldDelegate.progress != progress || oldDelegate.isDark != isDark;
 }
