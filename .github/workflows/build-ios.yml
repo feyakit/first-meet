@@ -19,10 +19,10 @@ jobs:
           channel: 'stable'
           cache: true
 
-      - name: Generate iOS platform wrapper if missing
+      - name: Generate platform wrappers if missing
         run: |
-          if [ ! -d "ios" ]; then
-            flutter create --platforms=ios --org=com.firstmeet --project-name=first_meet .
+          if [ ! -d "android" ] || [ ! -d "ios" ]; then
+            flutter create --platforms=android,ios --org=com.firstmeet --project-name=first_meet .
           fi
 
       - name: Set iOS Display Name

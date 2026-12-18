@@ -25,10 +25,10 @@ jobs:
           channel: 'stable'
           cache: true
 
-      - name: Generate Android platform wrapper if missing
+      - name: Generate platform wrappers if missing
         run: |
-          if [ ! -d "android" ]; then
-            flutter create --platforms=android --org=com.firstmeet --project-name=first_meet .
+          if [ ! -d "android" ] || [ ! -d "ios" ]; then
+            flutter create --platforms=android,ios --org=com.firstmeet --project-name=first_meet .
           fi
 
       - name: Configure Android app name and INTERNET permission
