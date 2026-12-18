@@ -23,7 +23,7 @@ class ToolsHubScreen extends ConsumerWidget {
         child: SafeArea(
           bottom: false,
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 96),
+            padding: const EdgeInsets.fromLTRB(18, 12, 18, 96),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -36,14 +36,14 @@ class ToolsHubScreen extends ConsumerWidget {
                   '高频孕期小工具，一触即达',
                   style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 14),
                 GridView.count(
                   crossAxisCount: 2,
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: 12,
-                  crossAxisSpacing: 12,
-                  childAspectRatio: 1.2,
+                  mainAxisSpacing: 11,
+                  crossAxisSpacing: 11,
+                  childAspectRatio: 1.38,
                   children: [
                     _GlassToolCard(
                       icon: CupertinoIcons.hand_draw,
@@ -67,19 +67,33 @@ class ToolsHubScreen extends ConsumerWidget {
                       onTap: () => context.push('/tools/metrics'),
                     ),
                     _GlassToolCard(
+                      icon: CupertinoIcons.search,
+                      gradient: const [Color(0xFFFFA57A), Color(0xFFE87A5D)],
+                      title: '能不能吃',
+                      subtitle: '离线食物红绿灯速查',
+                      onTap: () => context.push('/food-guide'),
+                    ),
+                    _GlassToolCard(
                       icon: CupertinoIcons.sparkles,
                       gradient: const [Color(0xFF8EA8FF), Color(0xFF5D8BF4)],
                       title: 'AI 孕期助手',
-                      subtitle: '饮食禁忌 · 症状科普',
+                      subtitle: '结合孕周随时问答',
                       onTap: () => context.push('/ai-assistant'),
+                    ),
+                    _GlassToolCard(
+                      icon: CupertinoIcons.phone_fill,
+                      gradient: const [Color(0xFFF28B9C), Color(0xFFD95B73)],
+                      title: '住院紧急卡',
+                      subtitle: '产科电话 · 血型过敏史',
+                      onTap: () => context.push('/emergency-card'),
                     ),
                   ],
                 ),
-                const SizedBox(height: 18),
-                const SectionHeader(title: '近期记录'),
+                const SizedBox(height: 16),
+                const SectionHeader(title: '近期健康摘要'),
                 const SizedBox(height: 8),
                 GlassCard(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(15),
                   radius: 22,
                   child: Column(
                     children: [
@@ -91,7 +105,7 @@ class ToolsHubScreen extends ConsumerWidget {
                             ? '暂无记录'
                             : '${latestKick.effectiveCount} 次 · ${DateFormat('MM.dd HH:mm').format(latestKick.startTime)}',
                       ),
-                      const Divider(height: 22),
+                      const Divider(height: 20),
                       _SummaryRow(
                         icon: CupertinoIcons.waveform_path_ecg,
                         iconColor: AppColors.sageGreen,
@@ -100,12 +114,21 @@ class ToolsHubScreen extends ConsumerWidget {
                             ? '暂无记录'
                             : '${latestWeight.first.valuePrimary.toStringAsFixed(1)} kg · ${DateFormat('MM.dd').format(latestWeight.first.recordedAt)}',
                       ),
-                      const Divider(height: 22),
+                      const Divider(height: 20),
                       _SummaryRow(
                         icon: CupertinoIcons.timer,
                         iconColor: AppColors.wheatGold,
                         label: '已记录宫缩',
                         value: '${appState.contractionLogs.length} 次',
+                      ),
+                      const Divider(height: 20),
+                      _SummaryRow(
+                        icon: CupertinoIcons.smiley,
+                        iconColor: AppColors.hazeBlue,
+                        label: '今日状态标签',
+                        value: appState.todayMoods.isEmpty
+                            ? '未记录'
+                            : appState.todayMoods.take(2).join(' · '),
                       ),
                     ],
                   ),
@@ -138,15 +161,15 @@ class _GlassToolCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return GlassCard(
       onTap: onTap,
-      padding: const EdgeInsets.all(15),
-      radius: 22,
+      padding: const EdgeInsets.all(13),
+      radius: 20,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Container(
-            width: 40,
-            height: 40,
+            width: 36,
+            height: 36,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
@@ -157,18 +180,18 @@ class _GlassToolCard extends StatelessWidget {
               ),
               boxShadow: [
                 BoxShadow(
-                  color: gradient.last.withAlpha(60),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
+                  color: gradient.last.withAlpha(55),
+                  blurRadius: 8,
+                  offset: const Offset(0, 3),
                 ),
               ],
             ),
-            child: Icon(icon, size: 19, color: Colors.white),
+            child: Icon(icon, size: 17, color: Colors.white),
           ),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14.5)),
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
               const SizedBox(height: 2),
               Text(
                 subtitle,

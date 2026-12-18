@@ -11,6 +11,8 @@ import 'features/checklist/checklist_and_diary_screen.dart';
 import 'features/checkups/checkup_detail_screen.dart';
 import 'features/checkups/checkups_screen.dart';
 import 'features/contraction_timer/contraction_timer_screen.dart';
+import 'features/emergency/emergency_card_screen.dart';
+import 'features/food_guide/food_guide_screen.dart';
 import 'features/health_metrics/health_metrics_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/kick_counter/kick_counter_screen.dart';
@@ -102,6 +104,14 @@ class XiaoManApp extends ConsumerWidget {
         GoRoute(
           path: '/ai-assistant',
           builder: (_, __) => const AiAssistantScreen(),
+        ),
+        GoRoute(
+          path: '/food-guide',
+          builder: (_, __) => const FoodGuideScreen(),
+        ),
+        GoRoute(
+          path: '/emergency-card',
+          builder: (_, __) => const EmergencyCardScreen(),
         ),
         GoRoute(
           path: '/settings',

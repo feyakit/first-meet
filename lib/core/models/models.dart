@@ -14,6 +14,11 @@ class PregnancyConfig {
   final String aiModel;
   final String supabaseUrl;
   final String supabaseAnonKey;
+  final String hospitalName;
+  final String hospitalPhone;
+  final String partnerPhone;
+  final String bloodType;
+  final String allergies;
 
   const PregnancyConfig({
     this.isInitialized = false,
@@ -31,6 +36,11 @@ class PregnancyConfig {
     this.aiModel = 'gpt-4o-mini',
     this.supabaseUrl = '',
     this.supabaseAnonKey = '',
+    this.hospitalName = '',
+    this.hospitalPhone = '',
+    this.partnerPhone = '',
+    this.bloodType = '',
+    this.allergies = '无',
   });
 
   factory PregnancyConfig.initial() {
@@ -91,6 +101,11 @@ class PregnancyConfig {
     String? aiModel,
     String? supabaseUrl,
     String? supabaseAnonKey,
+    String? hospitalName,
+    String? hospitalPhone,
+    String? partnerPhone,
+    String? bloodType,
+    String? allergies,
   }) {
     return PregnancyConfig(
       isInitialized: isInitialized ?? this.isInitialized,
@@ -108,6 +123,11 @@ class PregnancyConfig {
       aiModel: aiModel ?? this.aiModel,
       supabaseUrl: supabaseUrl ?? this.supabaseUrl,
       supabaseAnonKey: supabaseAnonKey ?? this.supabaseAnonKey,
+      hospitalName: hospitalName ?? this.hospitalName,
+      hospitalPhone: hospitalPhone ?? this.hospitalPhone,
+      partnerPhone: partnerPhone ?? this.partnerPhone,
+      bloodType: bloodType ?? this.bloodType,
+      allergies: allergies ?? this.allergies,
     );
   }
 
@@ -127,6 +147,11 @@ class PregnancyConfig {
         'aiModel': aiModel,
         'supabaseUrl': supabaseUrl,
         'supabaseAnonKey': supabaseAnonKey,
+        'hospitalName': hospitalName,
+        'hospitalPhone': hospitalPhone,
+        'partnerPhone': partnerPhone,
+        'bloodType': bloodType,
+        'allergies': allergies,
       };
 
   factory PregnancyConfig.fromJson(Map<String, dynamic> json) {
@@ -147,6 +172,11 @@ class PregnancyConfig {
       aiModel: json['aiModel'] as String? ?? 'gpt-4o-mini',
       supabaseUrl: json['supabaseUrl'] as String? ?? '',
       supabaseAnonKey: json['supabaseAnonKey'] as String? ?? '',
+      hospitalName: json['hospitalName'] as String? ?? '',
+      hospitalPhone: json['hospitalPhone'] as String? ?? '',
+      partnerPhone: json['partnerPhone'] as String? ?? '',
+      bloodType: json['bloodType'] as String? ?? '',
+      allergies: json['allergies'] as String? ?? '无',
     );
   }
 }

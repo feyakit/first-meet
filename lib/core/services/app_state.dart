@@ -18,6 +18,7 @@ class BumpAppState {
   final List<ChecklistItem> checklist;
   final List<DiaryEntry> diaryEntries;
   final Map<String, bool> todayHabits;
+  final List<String> todayMoods;
   final String todayDateKey;
 
   const BumpAppState({
@@ -30,6 +31,7 @@ class BumpAppState {
     this.checklist = const [],
     this.diaryEntries = const [],
     this.todayHabits = const {},
+    this.todayMoods = const [],
     this.todayDateKey = '',
   });
 
@@ -43,6 +45,7 @@ class BumpAppState {
     List<ChecklistItem>? checklist,
     List<DiaryEntry>? diaryEntries,
     Map<String, bool>? todayHabits,
+    List<String>? todayMoods,
     String? todayDateKey,
   }) {
     return BumpAppState(
@@ -55,6 +58,7 @@ class BumpAppState {
       checklist: checklist ?? this.checklist,
       diaryEntries: diaryEntries ?? this.diaryEntries,
       todayHabits: todayHabits ?? this.todayHabits,
+      todayMoods: todayMoods ?? this.todayMoods,
       todayDateKey: todayDateKey ?? this.todayDateKey,
     );
   }
@@ -95,6 +99,9 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
       final habits = savedDateKey == todayKey
           ? Map<String, bool>.from(map['todayHabits'] as Map? ?? _defaultHabits())
           : _defaultHabits();
+      final moods = savedDateKey == todayKey
+          ? (map['todayMoods'] as List<dynamic>? ?? []).map((e) => e as String).toList()
+          : <String>[];
 
       state = BumpAppState(
         loaded: true,
@@ -118,6 +125,7 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
             .map((e) => DiaryEntry.fromJson(e as Map<String, dynamic>))
             .toList(),
         todayHabits: habits,
+        todayMoods: moods,
         todayDateKey: todayKey,
       );
     } catch (_) {
@@ -144,6 +152,7 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
       'checklist': state.checklist.map((e) => e.toJson()).toList(),
       'diaryEntries': state.diaryEntries.map((e) => e.toJson()).toList(),
       'todayHabits': state.todayHabits,
+      'todayMoods': state.todayMoods,
       'todayDateKey': state.todayDateKey,
     };
     await prefs.setString(_storageKey, jsonEncode(payload));
@@ -199,6 +208,17 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
     final updated = Map<String, bool>.from(state.todayHabits);
     updated[key] = !(updated[key] ?? false);
     state = state.copyWith(todayHabits: updated, todayDateKey: _dateKey(DateTime.now()));
+    await _persist();
+  }
+
+  Future<void> toggleMood(String mood) async {
+    final updated = List<String>.from(state.todayMoods);
+    if (updated.contains(mood)) {
+      updated.remove(mood);
+    } else {
+      updated.add(mood);
+    }
+    state = state.copyWith(todayMoods: updated, todayDateKey: _dateKey(DateTime.now()));
     await _persist();
   }
 
