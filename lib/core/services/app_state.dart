@@ -61,7 +61,7 @@ class BumpAppState {
 }
 
 class BumpAppNotifier extends StateNotifier<BumpAppState> {
-  static const _storageKey = 'first_meet_app_state_v1';
+  static const _storageKey = 'xiaoman_bump_app_state_v1';
 
   BumpAppNotifier() : super(BumpAppState(config: PregnancyConfig.initial())) {
     _load();

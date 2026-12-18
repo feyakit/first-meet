@@ -3,31 +3,40 @@ import 'package:flutter/material.dart';
 class AppColors {
   AppColors._();
 
-  // Light palette
-  static const Color bgCream = Color(0xFFFAF7F2);
+  // 小满孕记 · 宣纸米白与暖珊瑚节气色板
+  static const Color bgCream = Color(0xFFFAF6F0);
   static const Color cardWhite = Color(0xFFFFFFFF);
-  static const Color borderWarm = Color(0xFFEFEAE2);
+  static const Color borderWarm = Color(0xFFEFE8DE);
 
   // Brand & accents
-  static const Color primaryCoral = Color(0xFFE88D72);
-  static const Color primarySoft = Color(0xFFFDF0EC);
-  static const Color sageGreen = Color(0xFF6FA888);
-  static const Color sageSoft = Color(0xFFEBF5EF);
-  static const Color hazeBlue = Color(0xFF7C9EB2);
-  static const Color hazeSoft = Color(0xFFEDF3F7);
+  static const Color primaryCoral = Color(0xFFE5756B);
+  static const Color primaryPeach = Color(0xFFF5A992);
+  static const Color primarySoft = Color(0xFFFDEEEB);
+  static const Color sageGreen = Color(0xFF6BA88A);
+  static const Color sageSoft = Color(0xFFEAF5EF);
+  static const Color wheatGold = Color(0xFFE5A952);
+  static const Color wheatSoft = Color(0xFFFDF5E6);
+  static const Color hazeBlue = Color(0xFF7298B5);
+  static const Color hazeSoft = Color(0xFFECF3F8);
   static const Color alertRed = Color(0xFFD95B5B);
   static const Color alertSoft = Color(0xFFFCECEC);
 
   // Text
-  static const Color textPrimary = Color(0xFF2D2926);
-  static const Color textSecondary = Color(0xFF7D756E);
+  static const Color textPrimary = Color(0xFF2B2623);
+  static const Color textSecondary = Color(0xFF7D746D);
 
   // Dark palette
-  static const Color darkBg = Color(0xFF1C1A18);
-  static const Color darkCard = Color(0xFF282522);
-  static const Color darkBorder = Color(0xFF3A3531);
-  static const Color darkTextPrimary = Color(0xFFF5EFEA);
-  static const Color darkTextSecondary = Color(0xFFA89F96);
+  static const Color darkBg = Color(0xFF1A1816);
+  static const Color darkCard = Color(0xFF262320);
+  static const Color darkBorder = Color(0xFF38332E);
+  static const Color darkTextPrimary = Color(0xFFF5EFE9);
+  static const Color darkTextSecondary = Color(0xFFA89E95);
+
+  static const LinearGradient heroGradient = LinearGradient(
+    colors: [Color(0xFFF5A992), Color(0xFFE5756B)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
 }
 
 class AppTheme {
@@ -56,7 +65,7 @@ class AppTheme {
         titleTextStyle: TextStyle(
           color: AppColors.textPrimary,
           fontSize: 18,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w700,
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
@@ -65,7 +74,7 @@ class AppTheme {
           foregroundColor: Colors.white,
           minimumSize: const Size(0, 52),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(16),
           ),
           textStyle: const TextStyle(
             fontSize: 16,
@@ -79,7 +88,7 @@ class AppTheme {
           side: const BorderSide(color: AppColors.primaryCoral),
           minimumSize: const Size(0, 50),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(16),
           ),
         ),
       ),
@@ -102,12 +111,13 @@ class AppTheme {
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: AppColors.cardWhite,
+        elevation: 0,
         indicatorColor: AppColors.primarySoft,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return TextStyle(
             fontSize: 12,
-            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
             color: selected ? AppColors.primaryCoral : AppColors.textSecondary,
           );
         }),
@@ -138,7 +148,7 @@ class AppTheme {
         titleTextStyle: TextStyle(
           color: AppColors.darkTextPrimary,
           fontSize: 18,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w700,
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
@@ -147,7 +157,7 @@ class AppTheme {
           foregroundColor: Colors.white,
           minimumSize: const Size(0, 52),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(16),
           ),
           textStyle: const TextStyle(
             fontSize: 16,

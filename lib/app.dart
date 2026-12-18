@@ -16,8 +16,8 @@ import 'features/onboarding/onboarding_screen.dart';
 import 'features/settings/settings_screen.dart';
 import 'features/tools/tools_hub_screen.dart';
 
-class FirstMeetApp extends ConsumerWidget {
-  const FirstMeetApp({super.key});
+class XiaoManApp extends ConsumerWidget {
+  const XiaoManApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -109,7 +109,7 @@ class FirstMeetApp extends ConsumerWidget {
     );
 
     return MaterialApp.router(
-      title: '初见 FirstMeet',
+      title: '小满孕记',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),

@@ -1,4 +1,4 @@
--- 初见 (FirstMeet) Supabase PostgreSQL Schema
+-- 小满孕记 (XiaoMan Bump) Supabase PostgreSQL Schema
 -- 在 Supabase Dashboard -> SQL Editor 中执行本文件，即可开启夫妻双端云同步
 
 create extension if not exists "uuid-ossp";

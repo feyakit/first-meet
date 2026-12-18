@@ -49,7 +49,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     await ref.read(bumpAppProvider.notifier).updateConfig(
           c.copyWith(
             inviteCode: _inviteCtrl.text.trim().isEmpty
-                ? 'MEET26'
+                ? 'XIAOMAN'
                 : _inviteCtrl.text.trim().toUpperCase(),
             aiBaseUrl: _aiBaseUrlCtrl.text.trim(),
             aiApiKey: _aiApiKeyCtrl.text.trim(),
@@ -237,7 +237,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   const SizedBox(height: 12),
                   TextField(
                     controller: _inviteCtrl,
-                    decoration: const InputDecoration(labelText: '家庭邀请码（如 MEET26）'),
+                    decoration: const InputDecoration(labelText: '家庭邀请码（如 XIAOMAN）'),
                   ),
                   const SizedBox(height: 10),
                   TextField(

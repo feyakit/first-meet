@@ -1,5 +1,5 @@
-name: first_meet
-description: 初见 FirstMeet — 极简、温暖陪伴的个人与家庭孕期跟踪 App (Android & iOS)
+name: xiaoman_bump
+description: 小满孕记 — 极简、温暖陪伴的个人与家庭孕期跟踪 App (Android & iOS)
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -33,7 +33,7 @@ flutter_launcher_icons:
   min_sdk_android: 21
   remove_alpha_ios: true
   image_path: "assets/icon/app_icon.png"
-  adaptive_icon_background: "#FF7D96"
+  adaptive_icon_background: "#E88277"
   adaptive_icon_foreground: "assets/icon/app_icon.png"
 
 flutter:

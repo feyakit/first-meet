@@ -6,5 +6,5 @@ import 'core/services/sync_service.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await FamilySyncService.instance.initIfConfigured();
-  runApp(const ProviderScope(child: FirstMeetApp()));
+  runApp(const ProviderScope(child: XiaoManApp()));
 }

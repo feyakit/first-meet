@@ -1,11 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:first_meet/app.dart';
+import 'package:xiaoman_bump/app.dart';
 
 void main() {
-  testWidgets('FirstMeetApp smoke test', (WidgetTester tester) async {
-    await tester.pumpWidget(const ProviderScope(child: FirstMeetApp()));
+  testWidgets('XiaoManApp smoke test', (WidgetTester tester) async {
+    await tester.pumpWidget(const ProviderScope(child: XiaoManApp()));
     await tester.pump();
-    expect(find.byType(FirstMeetApp), findsOneWidget);
+    expect(find.byType(XiaoManApp), findsOneWidget);
   });
 }

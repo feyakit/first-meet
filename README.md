@@ -1,4 +1,4 @@
-# 初见 FirstMeet 🌸
+# 小满孕记 🌸
 
 极简、无广告、无焦虑的私人与家庭孕期跟踪 App（Flutter 跨端：Android & iOS）。
 
@@ -18,7 +18,7 @@
 
 ```bash
 # 1. 生成当前 Flutter 版本对应的 android/ios 工程外壳
-flutter create --platforms=android,ios --org=com.firstmeet --project-name=first_meet .
+flutter create --platforms=android,ios --org=com.xiaomanbump --project-name=xiaoman_bump .
 
 # 2. 安装依赖并运行
 flutter pub get
@@ -28,7 +28,7 @@ flutter run
 ## 开启夫妻双人同步（Supabase）
 1. 在 [Supabase](https://supabase.com) 新建免费项目。
 2. 打开 **SQL Editor**，粘贴并执行 [`supabase/schema.sql`](supabase/schema.sql)。
-3. 在 App 内打开 **清单 → 右上角设置 → 夫妻双人云同步**，填入 `Project URL`、`Anon Key` 和相同的 `家庭邀请码`（如 `MEET26`）即可开始双端同步。
+3. 在 App 内打开 **清单 → 右上角设置 → 夫妻双人云同步**，填入 `Project URL`、`Anon Key` 和相同的 `家庭邀请码`（如 `XIAOMAN`）即可开始双端同步。
 
 ## GitHub Actions 云打包
 已内置双端构建工作流：

@@ -21,7 +21,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   final _babyNameController = TextEditingController(text: '小宝贝');
   final _heightController = TextEditingController(text: '162');
   final _weightController = TextEditingController(text: '52');
-  final _inviteController = TextEditingController(text: 'MEET26');
+  final _inviteController = TextEditingController(text: 'XIAOMAN');
 
   @override
   void dispose() {
@@ -65,7 +65,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       preHeightCm: double.tryParse(_heightController.text.trim()),
       preWeightKg: double.tryParse(_weightController.text.trim()),
       inviteCode: _inviteController.text.trim().isEmpty
-          ? 'MEET26'
+          ? 'XIAOMAN'
           : _inviteController.text.trim().toUpperCase(),
     );
     await ref.read(bumpAppProvider.notifier).completeOnboarding(config);
@@ -88,7 +88,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             children: [
               const SizedBox(height: 12),
               const Text(
-                '欢迎来到初见 FirstMeet 🌸',
+                '欢迎来到小满孕记 🌸',
                 style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 6),
