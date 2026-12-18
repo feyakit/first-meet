@@ -1,3 +1,5 @@
+import 'dart:ui';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -141,63 +143,98 @@ class _MainScaffold extends StatelessWidget {
   const _MainScaffold({required this.navigationShell});
 
   static const _tabs = [
-    (Icons.wb_sunny_outlined, Icons.wb_sunny_rounded, '今天'),
-    (Icons.favorite_border_rounded, Icons.favorite_rounded, '记录'),
-    (Icons.calendar_today_outlined, Icons.calendar_today_rounded, '产检'),
-    (Icons.fact_check_outlined, Icons.fact_check_rounded, '清单'),
+    (CupertinoIcons.sun_max, CupertinoIcons.sun_max_fill, '今天'),
+    (CupertinoIcons.heart, CupertinoIcons.heart_fill, '记录'),
+    (CupertinoIcons.calendar, CupertinoIcons.calendar_today, '产检'),
+    (CupertinoIcons.square_list, CupertinoIcons.square_list_fill, '清单'),
   ];
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
+      extendBody: true,
       body: navigationShell,
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: isDark ? AppColors.darkCard : AppColors.cardWhite,
-          border: Border(
-            top: BorderSide(
-              color: isDark ? AppColors.darkBorder : AppColors.borderWarm,
-              width: 0.6,
-            ),
-          ),
-        ),
-        child: SafeArea(
-          top: false,
-          child: SizedBox(
-            height: 58,
-            child: Row(
-              children: List.generate(_tabs.length, (idx) {
-                final selected = navigationShell.currentIndex == idx;
-                final tab = _tabs[idx];
-                return Expanded(
-                  child: InkWell(
-                    onTap: () => navigationShell.goBranch(
-                      idx,
-                      initialLocation: idx == navigationShell.currentIndex,
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(22, 0, 22, 10),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+              child: Container(
+                height: 60,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? AppColors.darkCard.withAlpha(200)
+                      : Colors.white.withAlpha(205),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: isDark
+                        ? Colors.white.withAlpha(26)
+                        : Colors.white.withAlpha(240),
+                    width: 1.1,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF3E4263).withAlpha(isDark ? 60 : 24),
+                      blurRadius: 24,
+                      offset: const Offset(0, 8),
                     ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          selected ? tab.$2 : tab.$1,
-                          size: 22,
-                          color: selected ? AppColors.primaryCoral : AppColors.textMuted,
+                  ],
+                ),
+                child: Row(
+                  children: List.generate(_tabs.length, (idx) {
+                    final selected = navigationShell.currentIndex == idx;
+                    final tab = _tabs[idx];
+                    return Expanded(
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => navigationShell.goBranch(
+                          idx,
+                          initialLocation: idx == navigationShell.currentIndex,
                         ),
-                        const SizedBox(height: 3),
-                        Text(
-                          tab.$3,
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                            color: selected ? AppColors.primaryCoral : AppColors.textMuted,
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: selected
+                                ? AppColors.primaryCoral.withAlpha(isDark ? 45 : 24)
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                selected ? tab.$2 : tab.$1,
+                                size: 20,
+                                color: selected
+                                    ? AppColors.primaryCoral
+                                    : AppColors.textMuted,
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                tab.$3,
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight:
+                                      selected ? FontWeight.w700 : FontWeight.w500,
+                                  color: selected
+                                      ? AppColors.primaryCoral
+                                      : AppColors.textMuted,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                );
-              }),
+                      ),
+                    );
+                  }),
+                ),
+              ),
             ),
           ),
         ),

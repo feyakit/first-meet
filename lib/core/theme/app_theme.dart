@@ -3,39 +3,44 @@ import 'package:flutter/material.dart';
 class AppColors {
   AppColors._();
 
-  // 小满孕记 · 极简编辑部莫兰迪暖色板
-  static const Color bgCream = Color(0xFFF7F4EF);
+  // 清透珍珠白 + 弥散光晕色板（干净、通透、轻盈）
+  static const Color bgCream = Color(0xFFF5F6FA);
   static const Color cardWhite = Color(0xFFFFFFFF);
-  static const Color borderWarm = Color(0xFFECE6DC);
-  static const Color surfaceTint = Color(0xFFF1ECE4);
+  static const Color borderWarm = Color(0xFFE6E8F0);
+  static const Color surfaceTint = Color(0xFFECEEF5);
 
-  // Brand & muted accents (克制低饱和，更有高级感)
-  static const Color primaryCoral = Color(0xFFD4726A);
-  static const Color primaryPeach = Color(0xFFE69D8E);
-  static const Color primarySoft = Color(0xFFF9ECEA);
-  static const Color sageGreen = Color(0xFF6B9982);
-  static const Color sageSoft = Color(0xFFECF4F0);
-  static const Color wheatGold = Color(0xFFC69E60);
-  static const Color wheatSoft = Color(0xFFF8F2E6);
-  static const Color hazeBlue = Color(0xFF6E8FA6);
-  static const Color hazeSoft = Color(0xFFEDF2F6);
-  static const Color alertRed = Color(0xFFC95C5C);
-  static const Color alertSoft = Color(0xFFFAEDED);
+  // 弥散光晕色（粉桃晨光 + 冰川淡紫 + 香槟微光）
+  static const Color orbRose = Color(0xFFFFB7CC);
+  static const Color orbSky = Color(0xFFC5D5FF);
+  static const Color orbPeach = Color(0xFFFFDFC4);
 
-  // Text
-  static const Color textPrimary = Color(0xFF231F1D);
-  static const Color textSecondary = Color(0xFF837B74);
-  static const Color textMuted = Color(0xFFA9A199);
+  // 品牌强调色（清透玫瑰粉 / 薄荷青 / 柔和暖金 / 天空蓝）
+  static const Color primaryCoral = Color(0xFFEA6B8B);
+  static const Color primaryPeach = Color(0xFFFF9A9E);
+  static const Color primarySoft = Color(0xFFFFEEF3);
+  static const Color sageGreen = Color(0xFF42A883);
+  static const Color sageSoft = Color(0xFFEAF8F2);
+  static const Color wheatGold = Color(0xFFE09F46);
+  static const Color wheatSoft = Color(0xFFFFF6E8);
+  static const Color hazeBlue = Color(0xFF5D8BF4);
+  static const Color hazeSoft = Color(0xFFEEF3FF);
+  static const Color alertRed = Color(0xFFE05263);
+  static const Color alertSoft = Color(0xFFFFECEF);
 
-  // Dark palette
-  static const Color darkBg = Color(0xFF171514);
-  static const Color darkCard = Color(0xFF221F1D);
-  static const Color darkBorder = Color(0xFF332E2A);
-  static const Color darkTextPrimary = Color(0xFFF3EEE8);
-  static const Color darkTextSecondary = Color(0xFF9F968E);
+  // 文字色（清透深灰，不用浑浊土褐）
+  static const Color textPrimary = Color(0xFF1B1C22);
+  static const Color textSecondary = Color(0xFF6E7180);
+  static const Color textMuted = Color(0xFF9EA2B3);
+
+  // 暗黑模式（深空蓝黑 + 微光玻璃）
+  static const Color darkBg = Color(0xFF10121A);
+  static const Color darkCard = Color(0xFF1B1E2B);
+  static const Color darkBorder = Color(0xFF2B2F42);
+  static const Color darkTextPrimary = Color(0xFFF4F5FA);
+  static const Color darkTextSecondary = Color(0xFF959AB0);
 
   static const LinearGradient heroGradient = LinearGradient(
-    colors: [Color(0xFFDF8D80), Color(0xFFC96862)],
+    colors: [Color(0xFFFF8BA7), Color(0xFF8E9BFF)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
@@ -59,7 +64,7 @@ class AppTheme {
         error: AppColors.alertRed,
       ),
       appBarTheme: const AppBarTheme(
-        backgroundColor: AppColors.bgCream,
+        backgroundColor: Colors.transparent,
         foregroundColor: AppColors.textPrimary,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -83,14 +88,13 @@ class AppTheme {
           textStyle: const TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w600,
-            letterSpacing: 0.3,
           ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.primaryCoral,
-          side: const BorderSide(color: AppColors.borderWarm, width: 1.2),
+          side: const BorderSide(color: AppColors.borderWarm, width: 1.0),
           minimumSize: const Size(0, 44),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
@@ -99,25 +103,25 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.bgCream,
+        fillColor: Colors.white.withAlpha(190),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(13),
           borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(13),
           borderSide: const BorderSide(color: AppColors.borderWarm, width: 0.8),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(13),
           borderSide: const BorderSide(color: AppColors.primaryCoral, width: 1.2),
         ),
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         labelStyle: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
       ),
       dividerTheme: const DividerThemeData(
-        color: AppColors.borderWarm,
-        thickness: 0.7,
+        color: Color(0xFFEAECEB),
+        thickness: 0.6,
       ),
     );
   }
@@ -137,7 +141,7 @@ class AppTheme {
         error: AppColors.alertRed,
       ),
       appBarTheme: const AppBarTheme(
-        backgroundColor: AppColors.darkBg,
+        backgroundColor: Colors.transparent,
         foregroundColor: AppColors.darkTextPrimary,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -165,24 +169,24 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.darkBg,
+        fillColor: AppColors.darkCard,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(13),
           borderSide: const BorderSide(color: AppColors.darkBorder),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(13),
           borderSide: const BorderSide(color: AppColors.darkBorder),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(13),
           borderSide: const BorderSide(color: AppColors.primaryCoral, width: 1.2),
         ),
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       ),
       dividerTheme: const DividerThemeData(
         color: AppColors.darkBorder,
-        thickness: 0.7,
+        thickness: 0.6,
       ),
     );
   }
