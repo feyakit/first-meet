@@ -1,3 +1,4 @@
+import '../../core/services/timing.dart';
 import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -15,12 +16,14 @@ class ContractionTimerScreen extends ConsumerStatefulWidget {
   const ContractionTimerScreen({super.key});
 
   @override
-  ConsumerState<ContractionTimerScreen> createState() => _ContractionTimerScreenState();
+  ConsumerState<ContractionTimerScreen> createState() =>
+      _ContractionTimerScreenState();
 }
 
 class _ContractionTimerScreenState extends ConsumerState<ContractionTimerScreen>
     with WidgetsBindingObserver {
   Timer? _timer;
+  Timer? _expiry;
   DateTime? _currentStart;
   int _elapsedSec = 0;
 
@@ -28,10 +31,14 @@ class _ContractionTimerScreenState extends ConsumerState<ContractionTimerScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _expiry = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted && _currentStart == null) setState(() {});
+    });
   }
 
   @override
   void dispose() {
+    _expiry?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
     super.dispose();
@@ -97,25 +104,11 @@ class _ContractionTimerScreenState extends ConsumerState<ContractionTimerScreen>
     return '$m:$s';
   }
 
-  bool _isRegularLaborPattern(List<ContractionLog> logs) {
-    final recent = logs
-        .where((l) => DateTime.now().difference(l.startTime).inMinutes <= 60)
-        .toList();
-    if (recent.length < 4) return false;
-    final avgDuration =
-        recent.map((e) => e.durationSec).reduce((a, b) => a + b) / recent.length;
-    final intervals =
-        recent.where((e) => e.intervalSec != null).map((e) => e.intervalSec!).toList();
-    if (intervals.isEmpty) return false;
-    final avgInterval = intervals.reduce((a, b) => a + b) / intervals.length;
-    return avgDuration >= 45 && avgInterval <= 360;
-  }
-
   @override
   Widget build(BuildContext context) {
     final logs = ref.watch(bumpAppProvider).contractionLogs;
     final active = _currentStart != null;
-    final isRegular = _isRegularLaborPattern(logs);
+    final isRegular = matches511(logs, DateTime.now());
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
@@ -125,7 +118,24 @@ class _ContractionTimerScreenState extends ConsumerState<ContractionTimerScreen>
         actions: [
           if (logs.isNotEmpty)
             TextButton(
-              onPressed: () => ref.read(bumpAppProvider.notifier).clearContractionLogs(),
+              onPressed: () async {
+                final ok = await showDialog<bool>(
+                    context: context,
+                    builder: (ctx) =>
+                        AlertDialog(title: const Text('清空全部宫缩记录？'), actions: [
+                          TextButton(
+                              onPressed: () => Navigator.pop(ctx),
+                              child: const Text('取消')),
+                          FilledButton(
+                              onPressed: () => Navigator.pop(ctx, true),
+                              child: const Text('确认清空'))
+                        ]));
+                if (ok == true && mounted) {
+                  await ref
+                      .read(bumpAppProvider.notifier)
+                      .clearContractionLogs();
+                }
+              },
               child: const Text('清空'),
             ),
         ],
@@ -165,17 +175,20 @@ class _ContractionTimerScreenState extends ConsumerState<ContractionTimerScreen>
                           ),
                         ),
                         const SizedBox(height: 14),
-                        Text(
-                          _fmtSec(_elapsedSec),
-                          style: AppType.serif(
-                            56,
-                            color: active
-                                ? AppColors.ember
-                                : context.inkPrimary,
-                            tabular: true,
-                            letterSpacing: -1.0,
-                          ),
-                        ),
+                        AnimatedSwitcher(
+                            duration: motion(context, 230),
+                            child: Text(
+                              _fmtSec(_elapsedSec),
+                              key: ValueKey(_elapsedSec),
+                              style: AppType.serif(
+                                56,
+                                color: active
+                                    ? AppColors.ember
+                                    : context.inkPrimary,
+                                tabular: true,
+                                letterSpacing: -1.0,
+                              ),
+                            )),
                         const SizedBox(height: 22),
                         SizedBox(
                           width: double.infinity,
@@ -204,14 +217,16 @@ class _ContractionTimerScreenState extends ConsumerState<ContractionTimerScreen>
                             ? CupertinoIcons.exclamationmark_triangle_fill
                             : CupertinoIcons.info_circle,
                         size: 18,
-                        color: isRegular ? AppColors.alertRed : AppColors.wheatGold,
+                        color: isRegular
+                            ? AppColors.alertRed
+                            : AppColors.wheatGold,
                       ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
                           isRegular
-                              ? '检测到近 1 小时宫缩较为规律，请准备好待产包，及时联系医院产科评估！'
-                              : '临产 5-1-1 参考：每 5 分钟宫缩一次、每次持续约 1 分钟、规律持续 1 小时以上时建议联系医院。若破水或明显出血请立即就医。',
+                              ? '记录符合 5-1-1 时间条件，请联系产科评估。'
+                              : '5-1-1 记录参考：相邻起始间隔不超过 5 分钟，每次至少 1 分钟，首末起始跨度至少 1 小时。请遵循医生指导，不要等提示才就医。',
                           style: TextStyle(
                             fontSize: 12,
                             height: 1.5,
@@ -232,11 +247,13 @@ class _ContractionTimerScreenState extends ConsumerState<ContractionTimerScreen>
                 if (logs.isEmpty)
                   const GlassCard(
                     child: Text('暂无宫缩记录',
-                        style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
+                        style: TextStyle(
+                            fontSize: 12.5, color: AppColors.textSecondary)),
                   )
                 else
                   GlassCard(
-                    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                    padding: const EdgeInsets.symmetric(
+                        vertical: 12, horizontal: 16),
                     child: Column(
                       children: [
                         const Padding(
@@ -286,7 +303,8 @@ class _ContractionTimerScreenState extends ConsumerState<ContractionTimerScreen>
                                     _fmtSec(l.durationSec),
                                     textAlign: TextAlign.center,
                                     style: const TextStyle(
-                                        fontSize: 13, fontWeight: FontWeight.w600),
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600),
                                   ),
                                 ),
                                 Expanded(
@@ -294,7 +312,8 @@ class _ContractionTimerScreenState extends ConsumerState<ContractionTimerScreen>
                                     _fmtSec(l.intervalSec),
                                     textAlign: TextAlign.end,
                                     style: const TextStyle(
-                                        fontSize: 13, color: AppColors.textSecondary),
+                                        fontSize: 13,
+                                        color: AppColors.textSecondary),
                                   ),
                                 ),
                               ],

@@ -1,0 +1,632 @@
+import 'dart:async';
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+import '../../core/services/app_state.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/bump_card.dart';
+import '../../core/widgets/motion_widgets.dart';
+import 'editor.dart';
+import 'medicine.dart';
+import 'reminders.dart';
+
+String _time(DateTime d) => DateFormat('HH:mm').format(d);
+String _date(DateTime d) => DateFormat('MM.dd HH:mm').format(d);
+String _status(DoseLog e) => switch (e.status) {
+      DoseState.taken => '已服',
+      DoseState.skipped => '已跳过',
+      DoseState.delayed => '延至 ${_date(e.later!)}'
+    };
+
+class MedicineLink extends ConsumerWidget {
+  const MedicineLink({super.key});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(bumpAppProvider.select((s) => s.todayDateKey));
+    final box = ref.watch(bumpAppProvider.select((s) => s.medicine));
+    final rows = box.on(DateTime.now());
+    final remaining = rows.where((e) => e.pending);
+    final low = box.plans.where((m) => m.enabled && m.lowStock).length;
+    return Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: GlassCard(
+            onTap: () => context.push('/medicine'),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Row(children: [
+              Container(
+                  width: 43,
+                  height: 43,
+                  decoration: BoxDecoration(
+                      color: context.inkChip,
+                      borderRadius: BorderRadius.circular(15)),
+                  child: Icon(Icons.medication_outlined,
+                      color: context.inkPillBg)),
+              const SizedBox(width: 12),
+              Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                    Text(box.plans.isEmpty ? '用药提醒' : '今日用药',
+                        style: const TextStyle(
+                            fontWeight: FontWeight.w700, fontSize: 16)),
+                    const SizedBox(height: 3),
+                    Text(
+                        box.plans.isEmpty
+                            ? '添加药品或营养补充剂'
+                            : rows.isEmpty
+                                ? '今天没有安排'
+                                : remaining.isEmpty
+                                    ? '今天的计划已记录'
+                                    : '${_time(remaining.first.due)}  ·  ${remaining.length} 次待确认',
+                        style: TextStyle(
+                            color: context.inkSecondary, fontSize: 13))
+                  ])),
+              if (low > 0)
+                Text('$low 项库存少',
+                    style:
+                        const TextStyle(color: AppColors.ember, fontSize: 12)),
+              Icon(
+                  box.plans.isEmpty
+                      ? Icons.add_circle_outline
+                      : Icons.chevron_right_rounded,
+                  color: context.inkPillBg)
+            ])));
+  }
+}
+
+class MedicineScreen extends ConsumerStatefulWidget {
+  const MedicineScreen({super.key});
+  @override
+  ConsumerState<MedicineScreen> createState() => _MedicineState();
+}
+
+class _MedicineState extends ConsumerState<MedicineScreen> {
+  int tab = 0;
+  DateTime? selected;
+  late final Timer ticker;
+  PillBox get box => ref.read(bumpAppProvider).medicine;
+  @override
+  void initState() {
+    super.initState();
+    ticker = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    ticker.cancel();
+    super.dispose();
+  }
+
+  Future<void> update(PillBox next, {bool ask = false}) async {
+    try {
+      await ref
+          .read(bumpAppProvider.notifier)
+          .changeMedicine(next, request: ask);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('用药记录未保存，请重试')));
+      }
+    }
+  }
+
+  Future<void> edit([Medicine? initial]) async {
+    final med = await Navigator.push<Medicine>(context,
+        MaterialPageRoute(builder: (_) => MedicineEditor(initial: initial)));
+    if (med == null || !mounted) return;
+    setState(() {
+      selected = null;
+      tab = med.activeOn(DateTime.now()) ? 0 : 1;
+    });
+    await update(box.put(med), ask: initial == null && med.enabled);
+  }
+
+  Future<bool> confirm(String title, String body) async =>
+      await showDialog<bool>(
+          context: context,
+          builder: (ctx) =>
+              AlertDialog(title: Text(title), content: Text(body), actions: [
+                TextButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    child: const Text('取消')),
+                FilledButton(
+                    onPressed: () => Navigator.pop(ctx, true),
+                    child: const Text('确认'))
+              ])) ??
+      false;
+
+  Future<void> mark(Dose d, DoseState? status, {int delay = 10}) async {
+    var timestamp = DateTime.now();
+    if (status == DoseState.taken) {
+      final warn =
+          d.med.expiry != null && dayDiff(DateTime.now(), d.med.expiry!) > 0
+              ? '登记的有效期已过，请核实药品。'
+              : '';
+      final ok = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => StatefulBuilder(
+              builder: (ctx, change) => AlertDialog(
+                      title: const Text('确认已经服用？'),
+                      content: SingleChildScrollView(
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                            if (warn.isNotEmpty)
+                              Text(warn,
+                                  style: const TextStyle(
+                                      color: AppColors.alertRed)),
+                            Text('${d.med.name} · ${d.med.dose}'),
+                            Text('计划 ${_date(d.planned)}'),
+                            const SizedBox(height: 12),
+                            TextButton.icon(
+                                icon: const Icon(Icons.edit_calendar_outlined,
+                                    size: 18),
+                                onPressed: () async {
+                                  final now = DateTime.now();
+                                  final date = await showDatePicker(
+                                      context: ctx,
+                                      initialDate: timestamp,
+                                      firstDate: dayOf(d.planned),
+                                      lastDate: now);
+                                  if (date == null || !ctx.mounted) return;
+                                  final time = await showTimePicker(
+                                      context: ctx,
+                                      initialTime:
+                                          TimeOfDay.fromDateTime(timestamp));
+                                  if (time == null || !ctx.mounted) return;
+                                  final next = DateTime(date.year, date.month,
+                                      date.day, time.hour, time.minute);
+                                  change(() => timestamp = next);
+                                },
+                                label: Text('实际 ${_date(timestamp)}')),
+                            if (timestamp.isAfter(DateTime.now()))
+                              const Text('实际时间不能晚于现在',
+                                  style: TextStyle(color: AppColors.alertRed))
+                            else
+                              const Text('请只登记已经发生的服用。',
+                                  style: TextStyle(fontSize: 13))
+                          ])),
+                      actions: [
+                        TextButton(
+                            onPressed: () => Navigator.pop(ctx),
+                            child: const Text('取消')),
+                        FilledButton(
+                            onPressed: timestamp.isAfter(DateTime.now())
+                                ? null
+                                : () => Navigator.pop(ctx, true),
+                            child: const Text('确认'))
+                      ])));
+      if (ok != true || !mounted) return;
+    }
+    if (status == DoseState.delayed) {
+      final now = DateTime.now();
+      final until =
+          (d.due.isAfter(now) ? d.due : now).add(Duration(minutes: delay));
+      final later = [
+        ...box.on(now),
+        ...box.on(DateTime(now.year, now.month, now.day + 1))
+      ].where((e) => e.med.id == d.med.id && e.planned.isAfter(d.planned));
+      if (later.any((e) => !e.planned.isAfter(until))) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('已跨过下一次安排，请选择更短时间或核对计划')));
+        return;
+      }
+    }
+    await update(box.record(d, status, timestamp, delay: delay));
+  }
+
+  Future<void> restock(Medicine med) async {
+    var count = 0;
+    final n = await showDialog<int>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+                title: const Text('补充库存'),
+                content: TextField(
+                    autofocus: true,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    maxLength: 5,
+                    decoration: const InputDecoration(labelText: '新增可用次数'),
+                    onChanged: (v) => count = int.tryParse(v) ?? 0),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text('取消')),
+                  FilledButton(
+                      onPressed: () {
+                        if (count > 0) Navigator.pop(ctx, count);
+                      },
+                      child: const Text('补充'))
+                ]));
+    if (n != null && mounted) {
+      await update(box.put(med.change(stock: (med.stock ?? 0) + n)));
+    }
+  }
+
+  Widget _dose(Dose d) {
+    final now = DateTime.now();
+    final past = d.due.isBefore(now);
+    final state = d.log;
+    final delayed = state?.status == DoseState.delayed;
+    return Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: GlassCard(
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Text(_time(d.planned),
+                style: TextStyle(
+                    fontSize: 21,
+                    fontWeight: FontWeight.w800,
+                    color: context.inkPillBg)),
+            const SizedBox(width: 12),
+            Expanded(
+                child: Text(d.med.name,
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w700, fontSize: 16))),
+            if (d.pending && !delayed)
+              Text(past ? '待确认' : '稍后',
+                  style: TextStyle(
+                      fontSize: 12,
+                      color: past ? AppColors.ember : context.inkSecondary)),
+            if (!d.pending)
+              TextButton(
+                  onPressed: () => mark(d, null), child: const Text('撤销'))
+          ]),
+          const SizedBox(height: 3),
+          Text(
+              [
+                d.med.dose,
+                if (d.med.note.isNotEmpty) d.med.note,
+                if (d.med.stock != null) '余 ${d.med.stock} 次'
+              ].join('  ·  '),
+              style: TextStyle(fontSize: 14, color: context.inkBody)),
+          if (state != null)
+            Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: AnimatedSwitcher(
+                    duration: motion(context, 220),
+                    child: Text(
+                        '${_status(state)}${delayed ? '' : '  ·  ${_date(state.recorded)}'}',
+                        key: ValueKey(state.status),
+                        style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: context.inkPillBg)))),
+          if (d.pending && dayDiff(d.planned, now) <= 0) ...[
+            const SizedBox(height: 14),
+            Row(children: [
+              Expanded(
+                  child: FilledButton(
+                      onPressed: () => mark(d, DoseState.taken),
+                      child: const Text('已服'))),
+              if (dayDiff(d.due, now) >= 0)
+                PopupMenuButton<int>(
+                    tooltip: '延后提醒',
+                    onSelected: (v) => mark(d, DoseState.delayed, delay: v),
+                    itemBuilder: (_) => [
+                          for (final t in [5, 10, 15, 30, 60])
+                            PopupMenuItem(value: t, child: Text('延后 $t 分钟'))
+                        ],
+                    child: const Padding(
+                        padding:
+                            EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                        child: Text('延后'))),
+              TextButton(
+                  onPressed: () => mark(d, DoseState.skipped),
+                  child: const Text('跳过'))
+            ])
+          ]
+        ])));
+  }
+
+  Widget _plan(Medicine med) {
+    final remaining =
+        med.expiry == null ? null : dayDiff(med.expiry!, DateTime.now());
+    return Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: GlassCard(
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Expanded(
+                child: Text(med.name,
+                    style: const TextStyle(
+                        fontSize: 17, fontWeight: FontWeight.w700))),
+            Switch.adaptive(
+                value: med.enabled,
+                onChanged: (v) =>
+                    update(box.put(med.change(enabled: v)), ask: v))
+          ]),
+          Text(
+              '${med.dose}  ·  ${med.interval > 1 ? '每 ${med.interval} 天' : med.days.length == 7 ? '每天' : '周${med.days.map((i) => '一二三四五六日'[i - 1]).join('、')}'}'),
+          const SizedBox(height: 5),
+          Text(med.times.map(clockText).join('    '),
+              style: TextStyle(
+                  color: context.inkPillBg, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 8),
+          Text(
+              '${DateFormat('yyyy.MM.dd').format(med.start)} 起${med.end == null ? '' : ' 至 ${DateFormat('yyyy.MM.dd').format(med.end!)}'}',
+              style: TextStyle(color: context.inkSecondary, fontSize: 12)),
+          if (med.stock != null)
+            Text('剩余 ${med.stock} 次${med.lowStock ? '  ·  库存不足，请核对' : ''}',
+                style: TextStyle(
+                    color: med.lowStock ? AppColors.ember : context.inkBody)),
+          if (remaining != null)
+            Text(
+                '有效期至 ${DateFormat('yyyy.MM.dd').format(med.expiry!)}${remaining < 0 ? '  ·  已过期' : remaining <= 14 ? '  ·  即将到期' : ''}',
+                style: TextStyle(
+                    color:
+                        remaining <= 14 ? AppColors.ember : context.inkBody)),
+          Row(children: [
+            TextButton(onPressed: () => edit(med), child: const Text('编辑')),
+            TextButton(onPressed: () => restock(med), child: const Text('补库存')),
+            const Spacer(),
+            IconButton(
+                tooltip: '删除计划',
+                onPressed: () async {
+                  if (await confirm('删除用药计划？', '后续提醒将取消，已服及跳过的历史会保留。') &&
+                      mounted) {
+                    await update(box.remove(med.id));
+                  }
+                },
+                icon: const Icon(Icons.delete_outline_rounded))
+          ])
+        ])));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final b = ref.watch(bumpAppProvider.select((s) => s.medicine));
+    final now = DateTime.now();
+    final day = selected ?? now;
+    final rows = b.on(day);
+    final logs = b.logs.values.toList()
+      ..sort((a, b) => b.recorded.compareTo(a.recorded));
+    final taken = rows.where((d) => d.log?.status == DoseState.taken).length;
+    final left = rows.where((d) => d.pending).length;
+    final recent = logs.where(
+        (l) => dayDiff(now, l.recorded) >= 0 && dayDiff(now, l.recorded) < 7);
+    final low = b.plans
+        .where((e) =>
+            e.enabled &&
+            (e.lowStock || e.expiry != null && dayDiff(e.expiry!, now) <= 14))
+        .length;
+    return Scaffold(
+        appBar: AppBar(title: const Text('用药提醒'), actions: [
+          IconButton(
+              tooltip: '添加计划',
+              onPressed: () => edit(),
+              icon: const Icon(Icons.add_rounded))
+        ]),
+        body: SafeArea(
+            child: Center(
+                child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 620),
+                    child: ListView(
+                        padding: const EdgeInsets.fromLTRB(17, 6, 17, 36),
+                        children: [
+                          SoftSegmentedSwitch<int>(
+                              items: const [(0, '日程'), (1, '药箱'), (2, '历史')],
+                              selected: tab,
+                              onChanged: (v) => setState(() => tab = v)),
+                          const SizedBox(height: 14),
+                          if (b.plans.any((e) => e.enabled))
+                            ValueListenableBuilder(
+                                valueListenable: Reminders.status,
+                                builder: (context, msg, _) => msg
+                                            .startsWith('已排程') ||
+                                        msg.startsWith('通知已开启')
+                                    ? const SizedBox.shrink()
+                                    : Padding(
+                                        padding:
+                                            const EdgeInsets.only(bottom: 12),
+                                        child: GlassCard(
+                                            tint: context.inkPeachTint,
+                                            padding: const EdgeInsets.all(13),
+                                            child: Row(children: [
+                                              Expanded(
+                                                  child: Text(msg,
+                                                      style: const TextStyle(
+                                                          fontSize: 13))),
+                                              TextButton(
+                                                  onPressed: () =>
+                                                      Reminders.sync(b,
+                                                          request: true,
+                                                          exact: msg.startsWith(
+                                                              '非精确')),
+                                                  child: const Text('设置'))
+                                            ])))),
+                          if (tab == 0) ...[
+                            GlassCard(
+                                tint: context.isDarkMode
+                                    ? context.inkChip
+                                    : const Color(0xffd9f1e9),
+                                child: Column(children: [
+                                  Row(children: [
+                                    Expanded(
+                                        child: Text(
+                                            dayDiff(day, now) == 0
+                                                ? '今日用药'
+                                                : DateFormat('M月d日')
+                                                    .format(day),
+                                            style: const TextStyle(
+                                                fontSize: 19,
+                                                fontWeight: FontWeight.w700))),
+                                    Text('已服 $taken  ·  待确认 $left',
+                                        style: TextStyle(
+                                            color: context.inkPillBg,
+                                            fontWeight: FontWeight.w600))
+                                  ]),
+                                  const SizedBox(height: 14),
+                                  Row(children: [
+                                    for (int i = -3; i <= 3; i++)
+                                      Builder(builder: (context) {
+                                        final d = DateTime(
+                                            now.year, now.month, now.day + i);
+                                        final current = dayDiff(d, day) == 0;
+                                        return Expanded(
+                                            child: SpringTap(
+                                                onTap: () => setState(() =>
+                                                    selected =
+                                                        i == 0 ? null : d),
+                                                child: AnimatedContainer(
+                                                    duration:
+                                                        motion(context, 200),
+                                                    decoration: BoxDecoration(
+                                                        color: current
+                                                            ? context.inkPillBg
+                                                            : null,
+                                                        borderRadius:
+                                                            BorderRadius
+                                                                .circular(18)),
+                                                    padding: const EdgeInsets
+                                                        .symmetric(vertical: 9),
+                                                    child: Column(children: [
+                                                      Text(
+                                                          i == 0
+                                                              ? '今'
+                                                              : '一二三四五六日'[
+                                                                  d.weekday -
+                                                                      1],
+                                                          style: TextStyle(
+                                                              fontSize: 12,
+                                                              color: current
+                                                                  ? context
+                                                                      .inkPillFg
+                                                                  : context
+                                                                      .inkSecondary)),
+                                                      Text('${d.day}',
+                                                          style: TextStyle(
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .bold,
+                                                              color: current
+                                                                  ? context
+                                                                      .inkPillFg
+                                                                  : context
+                                                                      .inkPrimary))
+                                                    ]))));
+                                      })
+                                  ])
+                                ])),
+                            const SizedBox(height: 13),
+                            if (low > 0)
+                              TextButton.icon(
+                                  onPressed: () => setState(() => tab = 1),
+                                  icon: const Icon(Icons.inventory_2_outlined),
+                                  label: Text('有 $low 项库存或有效期需核对，去药箱')),
+                            if (rows.isEmpty)
+                              GlassCard(
+                                  child: Column(children: [
+                                Icon(Icons.medication_liquid_outlined,
+                                    size: 46, color: context.inkPillBg),
+                                const SizedBox(height: 12),
+                                Text(b.plans.isEmpty ? '从第一项提醒开始' : '当天没有用药安排',
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 17)),
+                                const SizedBox(height: 7),
+                                const Text('支持每天多次、按星期或每隔几天提醒。',
+                                    textAlign: TextAlign.center),
+                                const SizedBox(height: 16),
+                                FilledButton.icon(
+                                    onPressed: () => edit(),
+                                    icon: const Icon(Icons.add),
+                                    label: const Text('添加用药计划'))
+                              ])),
+                            for (final d in rows)
+                              FadeSlideIn(
+                                  key: ValueKey(d.key), child: _dose(d)),
+                          ],
+                          if (tab == 1) ...[
+                            for (final med in b.plans) _plan(med),
+                            FilledButton(
+                                onPressed: () => edit(),
+                                child: const Text('添加用药计划'))
+                          ],
+                          if (tab == 2) ...[
+                            if (logs.isNotEmpty)
+                              GlassCard(
+                                  child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                    const Text('近 7 天',
+                                        style: TextStyle(
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: 16)),
+                                    const SizedBox(height: 12),
+                                    Row(children: [
+                                      for (final (v, label) in [
+                                        (DoseState.taken, '已服'),
+                                        (DoseState.skipped, '跳过'),
+                                        (DoseState.delayed, '延后待确认')
+                                      ])
+                                        Expanded(
+                                            child: Column(children: [
+                                          Text(
+                                              '${recent.where((e) => e.status == v).length}',
+                                              style: TextStyle(
+                                                  fontSize: 22,
+                                                  fontWeight: FontWeight.w800,
+                                                  color: context.inkPillBg)),
+                                          Text(label,
+                                              style: TextStyle(
+                                                  fontSize: 12,
+                                                  color: context.inkSecondary))
+                                        ]))
+                                    ])
+                                  ])),
+                            if (logs.isEmpty)
+                              const GlassCard(
+                                  child: Text('还没有用药记录，完成打卡后可在这里查看。')),
+                            for (final l in logs)
+                              ListTile(
+                                  contentPadding:
+                                      const EdgeInsets.symmetric(horizontal: 6),
+                                  leading: Icon(
+                                      l.status == DoseState.taken
+                                          ? Icons.check_circle_outline
+                                          : Icons.schedule,
+                                      color: context.inkPillBg),
+                                  title: Text('${l.name}  ·  ${l.dose}'),
+                                  subtitle: Text(
+                                      '计划 ${_date(l.planned)}\n${_status(l)}  ·  记录于 ${_date(l.recorded)}')),
+                          ],
+                          const SizedBox(height: 15),
+                          ValueListenableBuilder(
+                              valueListenable: Reminders.status,
+                              builder: (context, status, _) =>
+                                  status.startsWith('已排程') ||
+                                          status.startsWith('通知已开启')
+                                      ? Text(status,
+                                          style: TextStyle(
+                                              fontSize: 13,
+                                              color: context.inkSecondary))
+                                      : const SizedBox.shrink()),
+                          Wrap(children: [
+                            TextButton(
+                                onPressed: () =>
+                                    Reminders.sync(b, request: true),
+                                child: const Text('开启或重排通知')),
+                            if (Platform.isAndroid)
+                              TextButton(
+                                  onPressed: () =>
+                                      Reminders.sync(b, exact: true),
+                                  child: const Text('精确提醒权限'))
+                          ]),
+                          Text(
+                              '系统按时间滚动安排最近 60 条通知，请定期打开续排。用药数据仅保存在本机和加密备份。延后只调整这一次通知，不调整后续计划。未打卡不代表漏服，请按医嘱核对。',
+                              style: TextStyle(
+                                  fontSize: 12,
+                                  color: context.inkSecondary,
+                                  height: 1.6)),
+                        ])))));
+  }
+}

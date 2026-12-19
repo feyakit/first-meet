@@ -1,3 +1,5 @@
+import 'package:xiaoman_bump/core/services/app_state.dart';
+import 'memory_store.dart';
 import 'dart:convert';
 import 'dart:ui' show Tristate;
 
@@ -20,12 +22,41 @@ Future<String> openApp(WidgetTester tester, {double width = 320}) async {
   SharedPreferences.setMockInitialValues({
     'xiaoman_bump_app_state_v1': jsonEncode({'config': config.toJson()}),
   });
-  await tester.pumpWidget(const ProviderScope(child: XiaoManApp()));
+  await tester.pumpWidget(ProviderScope(
+      overrides: [storeProvider.overrideWithValue(MemoryStore())],
+      child: const XiaoManApp()));
   await tester.pumpAndSettle();
   return config.inviteCode;
 }
 
 void main() {
+  testWidgets('medicine entry, save, take, undo and inventory on 320px',
+      (tester) async {
+    await openApp(tester);
+    await tester.ensureVisible(find.text('用药提醒'));
+    await tester.tap(find.text('用药提醒'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('添加计划'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(0), '示例');
+    await tester.enterText(find.byType(TextFormField).at(1), '一次');
+    await tester.tap(find.text('保存'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('已服'));
+    await tester.tap(find.text('已服'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('确认'));
+    await tester.pumpAndSettle();
+    expect(find.text('撤销'), findsOneWidget);
+    await tester.tap(find.text('撤销'));
+    await tester.pumpAndSettle();
+    await tester.drag(find.text('已服'), const Offset(0, 500));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('药箱'));
+    await tester.pumpAndSettle();
+    expect(find.text('补库存'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
   testWidgets('home offers settings without exposing invitation details',
       (tester) async {
     final code = await openApp(tester);

@@ -1,7 +1,9 @@
 import 'package:uuid/uuid.dart';
 
 class PregnancyConfig {
-  static bool validCode(String value) => RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$').hasMatch(value);
+  static bool validCode(String value) => RegExp(
+          r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')
+      .hasMatch(value);
   final bool isInitialized;
   final String role; // 'mom' | 'dad'
   final String nickname;
@@ -48,15 +50,17 @@ class PregnancyConfig {
 
   factory PregnancyConfig.initial() {
     final now = DateTime.now();
-    final lmp = DateTime(now.year, now.month, now.day).subtract(const Duration(days: 120));
+    final lmp = DateTime(now.year, now.month, now.day)
+        .subtract(const Duration(days: 120));
     final due = lmp.add(const Duration(days: 280));
-    return PregnancyConfig(lmpDate: lmp, dueDate: due, inviteCode: const Uuid().v4());
+    return PregnancyConfig(
+        lmpDate: lmp, dueDate: due, inviteCode: const Uuid().v4());
   }
 
   int get gestationalDays {
     final today = DateTime.now();
-    final start = DateTime(lmpDate.year, lmpDate.month, lmpDate.day);
-    final current = DateTime(today.year, today.month, today.day);
+    final start = DateTime.utc(lmpDate.year, lmpDate.month, lmpDate.day);
+    final current = DateTime.utc(today.year, today.month, today.day);
     return current.difference(start).inDays.clamp(0, 300);
   }
 
@@ -65,15 +69,17 @@ class PregnancyConfig {
 
   int get daysRemaining {
     final today = DateTime.now();
-    final target = DateTime(dueDate.year, dueDate.month, dueDate.day);
-    final current = DateTime(today.year, today.month, today.day);
+    final target = DateTime.utc(dueDate.year, dueDate.month, dueDate.day);
+    final current = DateTime.utc(today.year, today.month, today.day);
     return target.difference(current).inDays.clamp(0, 280);
   }
 
   double get progress => (gestationalDays / 280.0).clamp(0.0, 1.0);
 
   double? get preBmi {
-    if (preHeightCm == null || preWeightKg == null || preHeightCm! <= 0) return null;
+    if (preHeightCm == null || preWeightKg == null || preHeightCm! <= 0) {
+      return null;
+    }
     final m = preHeightCm! / 100.0;
     return preWeightKg! / (m * m);
   }
@@ -164,11 +170,17 @@ class PregnancyConfig {
       role: json['role'] as String? ?? 'mom',
       nickname: json['nickname'] as String? ?? '准妈妈',
       babyNickname: json['babyNickname'] as String? ?? '小宝贝',
-      lmpDate: json['lmpDate'] != null ? DateTime.parse(json['lmpDate'] as String) : fallback.lmpDate,
-      dueDate: json['dueDate'] != null ? DateTime.parse(json['dueDate'] as String) : fallback.dueDate,
+      lmpDate: json['lmpDate'] != null
+          ? DateTime.parse(json['lmpDate'] as String)
+          : fallback.lmpDate,
+      dueDate: json['dueDate'] != null
+          ? DateTime.parse(json['dueDate'] as String)
+          : fallback.dueDate,
       preHeightCm: (json['preHeightCm'] as num?)?.toDouble(),
       preWeightKg: (json['preWeightKg'] as num?)?.toDouble(),
-      inviteCode: validCode(json['inviteCode'] as String? ?? '') ? json['inviteCode'] as String : fallback.inviteCode,
+      inviteCode: validCode(json['inviteCode'] as String? ?? '')
+          ? json['inviteCode'] as String
+          : fallback.inviteCode,
       darkMode: json['darkMode'] as bool? ?? false,
       aiBaseUrl: json['aiBaseUrl'] as String? ?? 'https://api.openai.com/v1',
       aiApiKey: json['aiApiKey'] as String? ?? '',
@@ -361,8 +373,9 @@ class CheckupItem {
         weekNumber: json['weekNumber'] as int,
         title: json['title'] as String,
         description: json['description'] as String? ?? '',
-        scheduledDate:
-            json['scheduledDate'] != null ? DateTime.parse(json['scheduledDate'] as String) : null,
+        scheduledDate: json['scheduledDate'] != null
+            ? DateTime.parse(json['scheduledDate'] as String)
+            : null,
         isCompleted: json['isCompleted'] as bool? ?? false,
         reportImagePaths: (json['reportImagePaths'] as List<dynamic>? ?? [])
             .map((e) => e as String)
@@ -456,8 +469,9 @@ class DiaryEntry {
         weekNumber: json['weekNumber'] as int,
         authorRole: json['authorRole'] as String? ?? 'mom',
         content: json['content'] as String,
-        imagePaths:
-            (json['imagePaths'] as List<dynamic>? ?? []).map((e) => e as String).toList(),
+        imagePaths: (json['imagePaths'] as List<dynamic>? ?? [])
+            .map((e) => e as String)
+            .toList(),
         createdAt: DateTime.parse(json['createdAt'] as String),
       );
 }

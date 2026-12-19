@@ -14,7 +14,7 @@ class MediaService {
   );
   static final _digest = RegExp(r'^[0-9a-f]{64}$');
 
-  static Future<void> _validateImage(Uint8List bytes) async {
+  static Future<void> validateImage(Uint8List bytes) async {
     if (bytes.isEmpty || bytes.length > 25 * 1024 * 1024) {
       throw const FormatException('Invalid image size');
     }
@@ -26,7 +26,8 @@ class MediaService {
       if (descriptor.width * descriptor.height > 64000000) {
         throw const FormatException('Image dimensions exceed limit');
       }
-      codec = await descriptor.instantiateCodec(targetWidth: 1, targetHeight: 1);
+      codec =
+          await descriptor.instantiateCodec(targetWidth: 1, targetHeight: 1);
       (await codec.getNextFrame()).image.dispose();
     } catch (_) {
       throw const FormatException('Invalid image');
@@ -69,17 +70,24 @@ class MediaService {
       if (sha256.convert(bytes).toString() != hash) {
         throw const FormatException('Image checksum mismatch');
       }
-      await _validateImage(bytes);
+      await validateImage(bytes);
       return _save(file, bytes);
     });
   }
 
-  static Future<Map<String, dynamic>> _translate(String family, Map<String, dynamic> payload,
+  static Future<Map<String, dynamic>> _translate(
+      String family,
+      Map<String, dynamic> payload,
       Future<String> Function(String) convert) async {
-    if (!_uuid.hasMatch(family)) throw const FormatException('Invalid family ID');
+    if (!_uuid.hasMatch(family)) {
+      throw const FormatException('Invalid family ID');
+    }
     final copy = jsonDecode(jsonEncode(payload)) as Map<String, dynamic>;
     final paths = <String, String>{};
-    const fields = {'checkups': 'reportImagePaths', 'diaryEntries': 'imagePaths'};
+    const fields = {
+      'checkups': 'reportImagePaths',
+      'diaryEntries': 'imagePaths'
+    };
     for (final field in fields.entries) {
       for (final row in copy[field.key] as List? ?? []) {
         final images = row[field.value] as List? ?? [];
@@ -90,6 +98,11 @@ class MediaService {
       }
     }
     return copy;
+  }
+
+  static Future<String> importImage(Uint8List bytes) async {
+    await validateImage(bytes);
+    return _save(await _localFile(sha256.convert(bytes).toString()), bytes);
   }
 
   static Future<String> persist(String path) async {
@@ -106,7 +119,8 @@ class MediaService {
     await file.parent.create(recursive: true);
     final temp = await file.parent.createTemp('write-');
     try {
-      final staged = await File('${temp.path}/image').writeAsBytes(bytes, flush: true);
+      final staged =
+          await File('${temp.path}/image').writeAsBytes(bytes, flush: true);
       await staged.rename(file.path);
       return file.path;
     } finally {

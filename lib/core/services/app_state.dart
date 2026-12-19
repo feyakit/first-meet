@@ -1,7 +1,10 @@
+import 'family_merge.dart';
+import '../../features/medicine/medicine.dart';
+import '../../features/medicine/reminders.dart';
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'journal_store.dart';
 import 'package:uuid/uuid.dart';
 import '../constants/pregnancy_data.dart';
 import '../models/models.dart';
@@ -10,7 +13,10 @@ import 'sync_service.dart';
 const _uuid = Uuid();
 
 class BumpAppState {
+  final PillBox medicine;
   final bool loaded;
+  final bool loadFailed;
+  final bool saveFailed;
   final PregnancyConfig config;
   final List<KickSession> kickSessions;
   final List<ContractionLog> contractionLogs;
@@ -23,7 +29,10 @@ class BumpAppState {
   final String todayDateKey;
 
   const BumpAppState({
+    this.medicine = const PillBox(),
     this.loaded = false,
+    this.loadFailed = false,
+    this.saveFailed = false,
     required this.config,
     this.kickSessions = const [],
     this.contractionLogs = const [],
@@ -36,8 +45,25 @@ class BumpAppState {
     this.todayDateKey = '',
   });
 
+  CheckupItem? get upcoming {
+    final today = DateTime.now();
+    final pending = checkups
+        .where((e) =>
+            !e.isCompleted &&
+            (e.scheduledDate == null
+                ? e.weekNumber >= config.currentWeek
+                : !e.scheduledDate!
+                    .isBefore(DateTime(today.year, today.month, today.day))))
+        .toList()
+      ..sort((a, b) => (a.scheduledDate ?? config.dueDate)
+          .compareTo(b.scheduledDate ?? config.dueDate));
+    return pending.firstOrNull;
+  }
+
   BumpAppState copyWith({
+    PillBox? medicine,
     bool? loaded,
+    bool? saveFailed,
     PregnancyConfig? config,
     List<KickSession>? kickSessions,
     List<ContractionLog>? contractionLogs,
@@ -50,7 +76,9 @@ class BumpAppState {
     String? todayDateKey,
   }) {
     return BumpAppState(
+      medicine: medicine ?? this.medicine,
       loaded: loaded ?? this.loaded,
+      saveFailed: saveFailed ?? this.saveFailed,
       config: config ?? this.config,
       kickSessions: kickSessions ?? this.kickSessions,
       contractionLogs: contractionLogs ?? this.contractionLogs,
@@ -66,45 +94,50 @@ class BumpAppState {
 }
 
 class BumpAppNotifier extends StateNotifier<BumpAppState> {
-  static const _storageKey = 'xiaoman_bump_app_state_v1';
+  final RecordStore store;
+  Future<void> _writes = Future.value();
+  late final Future<void> ready;
 
   final FamilySyncService sync;
+  Map<String, dynamic>? _ancestor;
+  bool get canMerge => _base > 0 && _ancestor != null;
   int _revision = 0;
   String? _scope;
   Map<String, dynamic>? _undo;
   bool _busy = false;
   bool get canUndo =>
       _undo != null && _scope == FamilySyncService.scope(state.config);
-  BumpAppNotifier({this.sync = const FamilySyncService()})
+  BumpAppNotifier({required this.store, this.sync = const FamilySyncService()})
       : super(BumpAppState(config: PregnancyConfig.initial())) {
-    _load();
+    ready = load();
   }
 
   static String _dateKey(DateTime dt) =>
       '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
 
-  Future<void> _load() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_storageKey);
-    final todayKey = _dateKey(DateTime.now());
-
-    if (raw == null) {
-      final initialConfig = PregnancyConfig.initial();
-      state = BumpAppState(
-        loaded: true,
-        config: initialConfig,
-        checkups: _buildDefaultCheckups(initialConfig.lmpDate),
-        checklist: _buildDefaultChecklist(),
-        todayHabits: _defaultHabits(),
-        todayDateKey: todayKey,
-      );
-      return;
-    }
-
+  Future<void> load({bool previous = false}) async {
     try {
+      final raw = await store.read(previous: previous);
+      if (!mounted) return;
+      final todayKey = _dateKey(DateTime.now());
+
+      if (raw == null) {
+        final initialConfig = PregnancyConfig.initial();
+        state = BumpAppState(
+          loaded: true,
+          config: initialConfig,
+          checkups: _buildDefaultCheckups(initialConfig.lmpDate),
+          checklist: _buildDefaultChecklist(),
+          todayHabits: _defaultHabits(),
+          todayDateKey: todayKey,
+        );
+        return;
+      }
+
       final map = jsonDecode(raw) as Map<String, dynamic>;
       final config =
           PregnancyConfig.fromJson(map['config'] as Map<String, dynamic>);
+      _ancestor = map['ancestor'] as Map<String, dynamic>?;
       _scope = map['scope'] as String?;
       _revision = map['revision'] as int? ?? 0;
       _undo = map['undo'] as Map<String, dynamic>?;
@@ -122,6 +155,7 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
       state = BumpAppState(
         loaded: true,
         config: config,
+        medicine: PillBox.fromJson(map['medicine']),
         kickSessions: (map['kickSessions'] as List<dynamic>? ?? [])
             .map((e) => KickSession.fromJson(e as Map<String, dynamic>))
             .toList(),
@@ -144,22 +178,25 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
         todayMoods: moods,
         todayDateKey: todayKey,
       );
+      if (store.importing || previous) await _persist();
     } catch (_) {
-      final initialConfig = PregnancyConfig.initial();
-      state = BumpAppState(
-        loaded: true,
-        config: initialConfig,
-        checkups: _buildDefaultCheckups(initialConfig.lmpDate),
-        checklist: _buildDefaultChecklist(),
-        todayHabits: _defaultHabits(),
-        todayDateKey: todayKey,
-      );
+      if (mounted) {
+        state =
+            BumpAppState(config: PregnancyConfig.initial(), loadFailed: true);
+      }
     }
   }
 
+  Future<void> retrySave() async {
+    await _persist();
+    await Reminders.sync(state.medicine);
+  }
+
   Future<void> _persist() async {
-    final prefs = await SharedPreferences.getInstance();
+    if (!state.loaded) throw const SyncFailure('档案尚未载入');
     final payload = {
+      'medicine': state.medicine.toJson(),
+      'ancestor': _ancestor,
       'scope': _scope,
       'revision': _revision,
       'undo': _undo,
@@ -174,13 +211,48 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
       'todayMoods': state.todayMoods,
       'todayDateKey': state.todayDateKey,
     };
-    if (!await prefs.setString(_storageKey, jsonEncode(payload))) {
+    final raw = jsonEncode(payload);
+    final write = _writes.then((_) => store.save(raw));
+    _writes = write.catchError((Object _) {});
+    try {
+      await write;
+      if (mounted && state.saveFailed) {
+        state = state.copyWith(saveFailed: false);
+      }
+    } catch (_) {
+      if (mounted) state = state.copyWith(saveFailed: true);
       throw const SyncFailure('本机存储失败，请检查剩余空间');
     }
   }
 
+  void refreshDay() {
+    final today = _dateKey(DateTime.now());
+    if (state.loaded && state.todayDateKey != today) {
+      state = state.copyWith(
+          todayDateKey: today, todayHabits: _defaultHabits(), todayMoods: []);
+    }
+  }
+
+  Future<void> changeDueDate(DateTime due) async {
+    final lmp = DateTime(due.year, due.month, due.day - 280);
+    state = state.copyWith(
+        config: state.config.copyWith(dueDate: due, lmpDate: lmp),
+        checkups: [
+          for (final item in state.checkups)
+            if (item.isCompleted ||
+                item.scheduledDate == null ||
+                item.scheduledDate !=
+                    state.config.lmpDate
+                        .add(Duration(days: item.weekNumber * 7)))
+              item
+            else
+              item.copyWith(
+                  scheduledDate: lmp.add(Duration(days: item.weekNumber * 7)))
+        ]);
+    await _persist();
+  }
+
   static Map<String, bool> _defaultHabits() => {
-        '钙片 / 维生素': false,
         '饮水 1500ml': false,
         '晚间散步 20 分钟': false,
         '记录今日胎动': false,
@@ -227,6 +299,7 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
   }
 
   Future<void> toggleHabit(String key) async {
+    refreshDay();
     final updated = Map<String, bool>.from(state.todayHabits);
     updated[key] = !(updated[key] ?? false);
     state = state.copyWith(
@@ -235,6 +308,7 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
   }
 
   Future<void> toggleMood(String mood) async {
+    refreshDay();
     final updated = List<String>.from(state.todayMoods);
     if (updated.contains(mood)) {
       updated.remove(mood);
@@ -247,6 +321,7 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
   }
 
   Future<void> addKickSession(KickSession session) async {
+    refreshDay();
     final updated = [session, ...state.kickSessions];
     final habits = Map<String, bool>.from(state.todayHabits);
     habits['记录今日胎动'] = true;
@@ -393,24 +468,35 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
       _scope == FamilySyncService.scope(state.config) ? _revision : 0;
   Future<String?> pushToCloud() => _sync(() async {
         final scope = FamilySyncService.scope(state.config);
-        final next = await sync.push(state.config, toSyncPayload(), _base);
+        final sent = toSyncPayload();
+        final next = await sync.push(state.config, sent, _base);
+        _ancestor = sent;
         _scope = scope;
         _revision = next;
         _undo = null;
         await _persist();
       });
-  Future<String?> pullFromCloud() => _sync(() async {
+  Future<String?> pullFromCloud({bool merge = false}) => _sync(() async {
+        if (merge && !canMerge) {
+          throw const SyncFailure('当前家庭没有共同版本，请先备份后进行首次同步。');
+        }
         final before = state;
         final (revision, payload) = await sync.pull(state.config);
         if (!identical(before, state)) {
           throw const SyncFailure('本机记录刚刚发生了变化，已取消拉取');
         }
-        final next = _decode(payload);
+        final cloud = _decode(payload);
+        final incoming = _payload(cloud);
+        final next = merge
+            ? _decode(mergeFamily(_ancestor!, toSyncPayload(), incoming))
+            : cloud;
         _undo = {
           'revision': _base,
+          'ancestor': canMerge ? _ancestor : null,
           'data': toSyncPayload(),
           'after': _checksum(next)
         };
+        _ancestor = incoming;
         _revision = revision;
         _scope = FamilySyncService.scope(state.config);
         state = next;
@@ -422,6 +508,7 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
           throw const SyncFailure('本机记录已变更，无法安全撤销');
         }
         final next = _decode(backup['data'] as Map<String, dynamic>);
+        _ancestor = backup['ancestor'] as Map<String, dynamic>?;
         _revision = backup['revision'] as int;
         _undo = null;
         state = next;
@@ -475,23 +562,94 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
     );
   }
 
-  String exportAllAsJson() {
-    return const JsonEncoder.withIndent('  ').convert({
-      'exportedAt': DateTime.now().toIso8601String(),
-      'config': state.config.toJson()
-        ..remove('inviteCode')
-        ..remove('aiApiKey')
-        ..remove('supabaseAnonKey'),
-      'kickSessions': state.kickSessions.map((e) => e.toJson()).toList(),
-      'contractionLogs': state.contractionLogs.map((e) => e.toJson()).toList(),
-      'healthMetrics': state.healthMetrics.map((e) => e.toJson()).toList(),
-      'checkups': state.checkups.map((e) => e.toJson()).toList(),
-      'checklist': state.checklist.map((e) => e.toJson()).toList(),
-      'diaryEntries': state.diaryEntries.map((e) => e.toJson()).toList(),
-    });
+  Future<void> changeMedicine(PillBox next, {bool request = false}) async {
+    if (!state.loaded || identical(next, state.medicine)) return;
+    state = state.copyWith(medicine: next);
+    await _persist();
+    if (mounted && identical(next, state.medicine)) {
+      await Reminders.sync(next, request: request);
+    }
   }
+
+  Map<String, dynamic> backupData() => {
+        'medicine': state.medicine.toJson(),
+        ...toSyncPayload(),
+        'exportedAt': DateTime.now().toIso8601String(),
+        'config': state.config.toJson()
+          ..remove('inviteCode')
+          ..remove('aiApiKey')
+          ..remove('supabaseAnonKey')
+          ..remove('aiBaseUrl')
+          ..remove('supabaseUrl')
+          ..remove('aiModel'),
+        'todayDateKey': state.todayDateKey,
+        'todayHabits': state.todayHabits,
+        'todayMoods': state.todayMoods,
+      };
+
+  String exportAllAsJson() => const JsonEncoder.withIndent('  ')
+      .convert(backupData()..remove('medicine'));
+
+  Future<String?> restore(Map<String, dynamic> data, BumpAppState expected) =>
+      _sync(() async {
+        if (!identical(state, expected)) {
+          throw const SyncFailure('本机记录有变更，请重新恢复');
+        }
+        final shared = _decode(data);
+        final c = data['config'] as Map<String, dynamic>;
+        final cfg = PregnancyConfig.fromJson({
+          ...shared.config.toJson(),
+          for (final k in [
+            'nickname',
+            'role',
+            'darkMode',
+            'hospitalName',
+            'hospitalPhone',
+            'partnerPhone',
+            'bloodType',
+            'allergies'
+          ])
+            if (c.containsKey(k)) k: c[k],
+          'isInitialized': true,
+        });
+        final today = _dateKey(DateTime.now());
+        final sameDay = data['todayDateKey'] == today;
+        final restored = shared.copyWith(
+            medicine: PillBox.fromJson(data['medicine']),
+            config: cfg,
+            todayDateKey: today,
+            todayHabits: sameDay
+                ? Map<String, bool>.from(data['todayHabits'])
+                : _defaultHabits(),
+            todayMoods: sameDay ? List<String>.from(data['todayMoods']) : []);
+        final old = (_scope, _revision, _undo, _ancestor);
+        _ancestor = null;
+        _scope = null;
+        _revision = 0;
+        _undo = null;
+        state = restored;
+        try {
+          await _persist();
+          await Reminders.sync(restored.medicine);
+        } catch (_) {
+          if (identical(state.config, restored.config)) {
+            _scope = old.$1;
+            _revision = old.$2;
+            _undo = old.$3;
+            _ancestor = old.$4;
+            state = expected;
+          }
+          rethrow;
+        }
+      });
 }
 
+final storeProvider = Provider<RecordStore>((ref) {
+  final store = JournalStore();
+  ref.onDispose(store.close);
+  return store;
+});
+
 final bumpAppProvider = StateNotifierProvider<BumpAppNotifier, BumpAppState>(
-  (ref) => BumpAppNotifier(),
+  (ref) => BumpAppNotifier(store: ref.watch(storeProvider)),
 );

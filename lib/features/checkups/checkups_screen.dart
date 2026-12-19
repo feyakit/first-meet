@@ -1,3 +1,4 @@
+import '../../core/widgets/bay.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,9 +11,15 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/bump_card.dart';
 import '../../core/widgets/motion_widgets.dart';
 
-class CheckupsScreen extends ConsumerWidget {
+class CheckupsScreen extends ConsumerStatefulWidget {
   const CheckupsScreen({super.key});
 
+  @override
+  ConsumerState<CheckupsScreen> createState() => _CheckupsState();
+}
+
+class _CheckupsState extends ConsumerState<CheckupsScreen> {
+  int filter = 0;
   Future<void> _showAddCheckup(BuildContext context, WidgetRef ref) async {
     final titleCtrl = TextEditingController();
     final descCtrl = TextEditingController();
@@ -27,7 +34,7 @@ class CheckupsScreen extends ConsumerWidget {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
       ),
-      builder: (ctx) => Padding(
+      builder: (ctx) => SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(
           20,
           20,
@@ -38,12 +45,13 @@ class CheckupsScreen extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('新增产检日程', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+            const Text('新增产检日程',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
             const SizedBox(height: 14),
             TextField(
               controller: weekCtrl,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: '孕周'),
+              decoration: const InputDecoration(labelText: '孕周（0–42）'),
             ),
             const SizedBox(height: 10),
             TextField(
@@ -61,7 +69,8 @@ class CheckupsScreen extends ConsumerWidget {
               child: FilledButton(
                 onPressed: () async {
                   if (titleCtrl.text.trim().isEmpty) return;
-                  final week = int.tryParse(weekCtrl.text.trim()) ?? 20;
+                  final week = int.tryParse(weekCtrl.text.trim());
+                  if (week == null || week < 0 || week > 42) return;
                   final lmp = ref.read(bumpAppProvider).config.lmpDate;
                   final item = CheckupItem(
                     id: const Uuid().v4(),
@@ -83,304 +92,167 @@ class CheckupsScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final appState = ref.watch(bumpAppProvider);
-    final currentWeek = appState.config.currentWeek;
-    final checkups = appState.checkups;
-
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: AmbientMeshBackground(
-        child: SafeArea(
-          bottom: false,
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '产检档案',
-                            style: AppType.serif(
-                              30,
-                              color: context.inkPrimary,
-                              letterSpacing: -0.5,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '标准产检指南 · B 超估重 · 报告解读',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              color: context.inkSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    CreamCircleButton(
-                      icon: CupertinoIcons.add,
-                      tooltip: '新增产检',
-                      onTap: () => _showAddCheckup(context, ref),
-                    ),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
-                child: Builder(builder: (context) {
-                  final doneCount = checkups.where((e) => e.isCompleted).length;
-                  final totalCount = checkups.length;
-                  final pending = checkups.where((c) => !c.isCompleted).toList();
-                  final upcoming =
-                      pending.where((c) => c.weekNumber >= currentWeek).toList();
-                  final nextItem = upcoming.isNotEmpty
-                      ? upcoming.first
-                      : (pending.isNotEmpty ? pending.first : null);
-
-                  return FadeSlideIn(
-                    child: GlassCard(
-                      radius: 26,
-                      padding: const EdgeInsets.all(18),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 9, vertical: 3),
-                                      decoration: BoxDecoration(
-                                        color: context.inkPeachSoft,
-                                        borderRadius: BorderRadius.circular(999),
-                                      ),
-                                      child: Text(
-                                        nextItem != null
-                                            ? '下次重点 · 孕 ${nextItem.weekNumber} 周'
-                                            : '全部产检已完成',
-                                        style: const TextStyle(
-                                          fontSize: 11,
-                                          color: AppColors.ember,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 10),
-                                    Text(
-                                      nextItem?.title ?? '恭喜完成所有产检计划',
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: AppType.serif(
-                                        21,
-                                        color: context.inkPrimary,
-                                        height: 1.25,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      nextItem?.scheduledDate != null
-                                          ? '预计 ${DateFormat('yyyy.MM.dd').format(nextItem!.scheduledDate!)}'
-                                          : '点击查看检查参考与 B 超估重',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: context.inkSecondary,
-                                      ),
-                                    ),
-                                    if (nextItem != null) ...[
-                                      const SizedBox(height: 12),
-                                      InkPillButton(
-                                        label: '指南 & 估重',
-                                        trailingChevron: true,
-                                        height: 40,
-                                        onTap: () => context
-                                            .push('/checkups/${nextItem.id}'),
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Transform.rotate(
-                                angle: 0.08,
-                                child: DawnCoverArt(
-                                  week: nextItem?.weekNumber ?? currentWeek,
-                                  subtitle: '$doneCount/$totalCount',
-                                  width: 72,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 14),
-                          WeekRuler(
-                            currentWeek: doneCount,
-                            totalWeeks: totalCount == 0 ? 12 : totalCount,
-                            leftLabel: '已完成 $doneCount 次',
-                            rightLabel: '共 $totalCount 次产检',
-                            tickCount: 24,
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                }),
-              ),
-              Expanded(
-                child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 96),
-                  itemCount: checkups.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 10),
-                  itemBuilder: (context, index) {
-                    final item = checkups[index];
-                    final isCurrent = !item.isCompleted &&
-                        (item.weekNumber >= currentWeek && item.weekNumber <= currentWeek + 3);
-
-                    return SpringTap(
-                      onTap: () => context.push('/checkups/${item.id}'),
-                      child: GlassCard(
-                        padding: const EdgeInsets.all(14),
-                        radius: 20,
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            width: 42,
-                            height: 42,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              gradient: isCurrent ? AppColors.heroGradient : null,
-                              color: item.isCompleted
-                                  ? AppColors.sageSoft
-                                  : isCurrent
-                                      ? null
-                                      : AppColors.hazeSoft,
-                              borderRadius: BorderRadius.circular(13),
-                            ),
-                            child: Text(
-                              '${item.weekNumber}周',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 12,
-                                color: item.isCompleted
-                                    ? AppColors.sageGreen
-                                    : isCurrent
-                                        ? Colors.white
-                                        : AppColors.hazeBlue,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        item.title,
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w600,
-                                          fontSize: 14,
-                                        ),
-                                      ),
-                                    ),
-                                    StatusPill(
-                                      text: item.isCompleted
-                                          ? '已完成'
-                                          : (isCurrent ? '近期' : '待进行'),
-                                      textColor: item.isCompleted
-                                          ? AppColors.sageGreen
-                                          : isCurrent
-                                              ? AppColors.primaryCoral
-                                              : AppColors.textSecondary,
-                                      bgColor: item.isCompleted
-                                          ? AppColors.sageSoft
-                                          : isCurrent
-                                              ? AppColors.primarySoft
-                                              : AppColors.surfaceTint,
-                                    ),
-                                  ],
-                                ),
-                                if (item.description.isNotEmpty) ...[
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    item.description,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      color: AppColors.textSecondary,
-                                      height: 1.4,
-                                    ),
-                                  ),
-                                ],
-                                const SizedBox(height: 6),
-                                Row(
-                                  children: [
-                                    if (item.scheduledDate != null)
-                                      Text(
-                                        DateFormat('yyyy.MM.dd').format(item.scheduledDate!),
-                                        style: const TextStyle(
-                                          fontSize: 11,
-                                          color: AppColors.textMuted,
-                                        ),
-                                      ),
-                                    if (item.reportImagePaths.isNotEmpty) ...[
-                                      const SizedBox(width: 10),
-                                      const Icon(CupertinoIcons.photo,
-                                          size: 12, color: AppColors.primaryCoral),
-                                      const SizedBox(width: 3),
-                                      Text(
-                                        '${item.reportImagePaths.length}张报告',
-                                        style: const TextStyle(
-                                          fontSize: 11,
-                                          color: AppColors.primaryCoral,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ],
-                                    if (item.aiAnalysis != null) ...[
-                                      const SizedBox(width: 8),
-                                      const Icon(CupertinoIcons.sparkles,
-                                          size: 12, color: AppColors.sageGreen),
-                                      const SizedBox(width: 2),
-                                      const Text(
-                                        '已解读',
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          color: AppColors.sageGreen,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+  Widget build(BuildContext context) {
+    final s = ref.watch(bumpAppProvider);
+    final next = s.upcoming;
+    final done = s.checkups.where((e) => e.isCompleted).length;
+    final rows = s.checkups
+        .where((e) => filter == 0 || e.isCompleted == (filter == 2))
+        .toList();
+    return SafeArea(
+        child: Center(
+            child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 650),
+                child: ListView(
+                    padding: const EdgeInsets.fromLTRB(18, 16, 18, 28),
+                    children: [
+                      PageHeading('产检日程', '已完成 $done / ${s.checkups.length} 项',
+                          action: IconButton.filled(
+                              onPressed: () => _showAddCheckup(context, ref),
+                              tooltip: '新增产检',
+                              icon: const Icon(Icons.add_rounded))),
+                      if (next != null) ...[
+                        SpringTap(
+                            onTap: () => context.push('/checkups/${next.id}'),
+                            child: Bay(
+                                week: next.weekNumber,
+                                height: 174,
+                                child: Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: FractionallySizedBox(
+                                        widthFactor: .52,
+                                        child: Padding(
+                                            padding: const EdgeInsets.fromLTRB(
+                                                17, 0, 0, 38),
+                                            child: Column(
+                                                mainAxisSize: MainAxisSize.min,
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                      '下一次  ·  孕 ${next.weekNumber} 周',
+                                                      style: const TextStyle(
+                                                          fontSize: 13)),
+                                                  const SizedBox(height: 5),
+                                                  Text(
+                                                      next.scheduledDate == null
+                                                          ? '待定'
+                                                          : DateFormat('M月d日')
+                                                              .format(next
+                                                                  .scheduledDate!),
+                                                      style: const TextStyle(
+                                                          fontWeight:
+                                                              FontWeight.w800,
+                                                          fontSize: 24)),
+                                                  const SizedBox(height: 4),
+                                                  Text(next.title,
+                                                      maxLines: 2,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                      style: const TextStyle(
+                                                          fontWeight:
+                                                              FontWeight.w600,
+                                                          fontSize: 13))
+                                                ])))))),
+                        const SizedBox(height: 16)
+                      ],
+                      SoftSegmentedSwitch<int>(
+                          items: const [(0, '全部'), (1, '待完成'), (2, '已完成')],
+                          selected: filter,
+                          onChanged: (v) => setState(() => filter = v)),
+                      const SizedBox(height: 18),
+                      if (rows.isEmpty)
+                        const Padding(
+                            padding: EdgeInsets.all(26),
+                            child: Center(child: Text('这里还没有日程'))),
+                      for (final (i, item) in rows.indexed)
+                        FadeSlideIn(
+                            key: ValueKey((filter, item.id)),
+                            delayMs: 40 * i.clamp(0, 4),
+                            child: IntrinsicHeight(
+                                child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                  SizedBox(
+                                      width: 46,
+                                      child: Column(children: [
+                                        const SizedBox(height: 9),
+                                        Icon(
+                                            item.isCompleted
+                                                ? Icons.check_circle_rounded
+                                                : Icons
+                                                    .radio_button_checked_rounded,
+                                            size: 18,
+                                            color: item.isCompleted
+                                                ? AppColors.sageGreen
+                                                : item == next
+                                                    ? AppColors.ember
+                                                    : context.inkMuted),
+                                        const SizedBox(height: 3),
+                                        Text('${item.weekNumber}周',
+                                            style: TextStyle(
+                                                fontSize: 12,
+                                                color: context.inkSecondary)),
+                                        if (i < rows.length - 1)
+                                          Expanded(
+                                              child: VerticalDivider(
+                                                  color: context.inkHairline,
+                                                  thickness: 2,
+                                                  indent: 5))
+                                      ])),
+                                  Expanded(
+                                      child: Padding(
+                                          padding: const EdgeInsets.only(
+                                              left: 6, bottom: 12),
+                                          child: GlassCard(
+                                              padding: const EdgeInsets.all(16),
+                                              onTap: () => context
+                                                  .push('/checkups/${item.id}'),
+                                              child: Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
+                                                  children: [
+                                                    Row(children: [
+                                                      Expanded(
+                                                          child: Text(
+                                                              item.title,
+                                                              style: const TextStyle(
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .w700,
+                                                                  fontSize:
+                                                                      15))),
+                                                      const Icon(
+                                                          CupertinoIcons
+                                                              .chevron_right,
+                                                          size: 15)
+                                                    ]),
+                                                    const SizedBox(height: 6),
+                                                    Text(
+                                                        '${item.scheduledDate == null ? '日期待定' : DateFormat('MM.dd').format(item.scheduledDate!)}   ·   ${item.isCompleted ? '已完成' : '待完成'}${item.reportImagePaths.isEmpty ? '' : '   ·   ${item.reportImagePaths.length} 张报告'}',
+                                                        style: TextStyle(
+                                                            fontSize: 12,
+                                                            color: context
+                                                                .inkSecondary)),
+                                                    if (item
+                                                        .description.isNotEmpty)
+                                                      Padding(
+                                                          padding:
+                                                              const EdgeInsets
+                                                                  .only(top: 7),
+                                                          child: Text(
+                                                              item.description,
+                                                              maxLines: 2,
+                                                              overflow:
+                                                                  TextOverflow
+                                                                      .ellipsis,
+                                                              style: TextStyle(
+                                                                  fontSize: 13,
+                                                                  color: context
+                                                                      .inkBody)))
+                                                  ]))))
+                                ])))
+                    ]))));
   }
 }

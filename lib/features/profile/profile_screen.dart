@@ -1,3 +1,4 @@
+import '../../core/widgets/bay.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -77,17 +78,46 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  '我的',
-                  style: AppType.serif(
-                    30,
-                    color: context.inkPrimary,
-                    letterSpacing: -0.5,
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                // Dawn Chapter 奶油家庭档案卡
+                PageHeading('我的', '家庭档案与偏好',
+                    action: IconButton.filledTonal(
+                        icon: const Icon(CupertinoIcons.calendar),
+                        tooltip: '校准预产期',
+                        onPressed: () async {
+                          final now = DateTime.now();
+                          final first = DateUtils.addDaysToDate(now, -20);
+                          final last = DateUtils.addDaysToDate(now, 280);
+                          final due = config.dueDate;
+                          final date = await showDatePicker(
+                              context: context,
+                              helpText: '校准预产期',
+                              firstDate: first,
+                              lastDate: last,
+                              initialDate:
+                                  due.isBefore(first) || due.isAfter(last)
+                                      ? now
+                                      : due);
+                          if (date == null || !context.mounted) return;
+                          final ok = await showDialog<bool>(
+                              context: context,
+                              builder: (ctx) => AlertDialog(
+                                      title: const Text('更新预产期？'),
+                                      content: Text(
+                                          '预产期将改为 ${DateFormat('yyyy.MM.dd').format(date)}。未完成且未手动改期的日程会随之调整。'),
+                                      actions: [
+                                        TextButton(
+                                            onPressed: () => Navigator.pop(ctx),
+                                            child: const Text('取消')),
+                                        FilledButton(
+                                            onPressed: () =>
+                                                Navigator.pop(ctx, true),
+                                            child: const Text('更新'))
+                                      ]));
+                          if (ok == true && mounted) {
+                            await ref
+                                .read(bumpAppProvider.notifier)
+                                .changeDueDate(date);
+                          }
+                        })),
                 FadeSlideIn(
                   child: GlassCard(
                     padding: const EdgeInsets.all(18),
@@ -156,14 +186,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             ('dad', '准爸爸视角'),
                           ],
                           selected: config.role == 'dad' ? 'dad' : 'mom',
-                          onChanged: (role) => ref
-                              .read(bumpAppProvider.notifier)
-                              .updateConfig(
-                                config.copyWith(
-                                  role: role,
-                                  nickname: role == 'dad' ? '准爸爸' : '准妈妈',
-                                ),
-                              ),
+                          onChanged: (role) =>
+                              ref.read(bumpAppProvider.notifier).updateConfig(
+                                    config.copyWith(
+                                      role: role,
+                                      nickname: role == 'dad' ? '准爸爸' : '准妈妈',
+                                    ),
+                                  ),
                         ),
                       ],
                     ),
@@ -171,7 +200,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
 
                 const SizedBox(height: 18),
-                const SectionHeader(title: '孕期资产'),
+                const SectionHeader(title: '我的收藏'),
                 const SizedBox(height: 10),
 
                 // 双列奶油统计卡（灰字小标题 + 衬线大数字）
@@ -378,7 +407,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 const SizedBox(height: 8),
 
                 GlassCard(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                   radius: 22,
                   child: Column(
                     children: [
@@ -386,8 +416,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         icon: CupertinoIcons.cloud,
                         iconColor: AppColors.hazeBlue,
                         iconBg: AppColors.hazeSoft,
-                        title: '夫妻双人同步 & 自定义 AI',
-                        trailing: config.aiApiKey.isEmpty ? '去配置' : config.aiModel,
+                        title: '家庭同步、备份与 AI',
+                        trailing: '设置',
                         onTap: () => context.push('/settings'),
                       ),
                       const Divider(height: 1),
@@ -429,11 +459,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         icon: CupertinoIcons.arrow_down_circle,
                         iconColor: AppColors.sageGreen,
                         iconBg: AppColors.sageSoft,
-                        title: '检查在线更新',
+                        title: AppUpdateService.preview ? '海湾体验版' : '检查在线更新',
                         trailing: _checkingUpdate
                             ? '检查中...'
                             : (_versionLabel.isEmpty ? '查看版本' : _versionLabel),
-                        onTap: _handleCheckUpdate,
+                        onTap: AppUpdateService.preview
+                            ? () => showAboutDialog(
+                                context: context,
+                                applicationName: '小满孕记',
+                                applicationVersion: _versionLabel)
+                            : _handleCheckUpdate,
                       ),
                     ],
                   ),
@@ -449,7 +484,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 84),
+                const SizedBox(height: 10),
               ],
             ),
           ),
@@ -499,12 +534,14 @@ class _ProfileMenuRow extends StatelessWidget {
             Expanded(
               child: Text(
                 title,
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+                style:
+                    const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
               ),
             ),
             Text(
               trailing,
-              style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              style:
+                  const TextStyle(fontSize: 12, color: AppColors.textSecondary),
             ),
             const SizedBox(width: 4),
             const Icon(CupertinoIcons.chevron_right,

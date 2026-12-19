@@ -15,10 +15,12 @@ class ChecklistAndDiaryScreen extends ConsumerStatefulWidget {
   const ChecklistAndDiaryScreen({super.key, this.initialTab = 0});
 
   @override
-  ConsumerState<ChecklistAndDiaryScreen> createState() => _ChecklistAndDiaryScreenState();
+  ConsumerState<ChecklistAndDiaryScreen> createState() =>
+      _ChecklistAndDiaryScreenState();
 }
 
-class _ChecklistAndDiaryScreenState extends ConsumerState<ChecklistAndDiaryScreen> {
+class _ChecklistAndDiaryScreenState
+    extends ConsumerState<ChecklistAndDiaryScreen> {
   late int _tabIndex;
   String _selectedCategory = 'all';
 
@@ -67,7 +69,8 @@ class _ChecklistAndDiaryScreenState extends ConsumerState<ChecklistAndDiaryScree
                 spacing: 8,
                 children: ['docs', 'mom', 'baby', 'dad']
                     .map((k) => ChoiceChip(
-                          label: Text(_categories[k]!, style: const TextStyle(fontSize: 12)),
+                          label: Text(_categories[k]!,
+                              style: const TextStyle(fontSize: 12)),
                           selected: cat == k,
                           onSelected: (_) => setModalState(() => cat = k),
                         ))
@@ -139,7 +142,8 @@ class _ChecklistAndDiaryScreenState extends ConsumerState<ChecklistAndDiaryScree
                 controller: contentCtrl,
                 maxLines: 4,
                 autofocus: true,
-                decoration: const InputDecoration(hintText: '记录今天的心情、胎动瞬间或孕肚变化...'),
+                decoration:
+                    const InputDecoration(hintText: '记录今天的心情、胎动瞬间或孕肚变化...'),
               ),
               const SizedBox(height: 10),
               OutlinedButton.icon(
@@ -168,7 +172,9 @@ class _ChecklistAndDiaryScreenState extends ConsumerState<ChecklistAndDiaryScree
                 width: double.infinity,
                 child: FilledButton(
                   onPressed: () async {
-                    if (contentCtrl.text.trim().isEmpty && images.isEmpty) return;
+                    if (contentCtrl.text.trim().isEmpty && images.isEmpty) {
+                      return;
+                    }
                     await ref.read(bumpAppProvider.notifier).addDiaryEntry(
                           content: contentCtrl.text.trim(),
                           imagePaths: images,
@@ -215,10 +221,13 @@ class _ChecklistAndDiaryScreenState extends ConsumerState<ChecklistAndDiaryScree
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text('待产包与日记',
-                              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                              style: TextStyle(
+                                  fontSize: 18, fontWeight: FontWeight.w700)),
                           SizedBox(height: 1),
                           Text('共享待产包与孕期时光',
-                              style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
+                              style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: AppColors.textSecondary)),
                         ],
                       ),
                     ),
@@ -226,8 +235,9 @@ class _ChecklistAndDiaryScreenState extends ConsumerState<ChecklistAndDiaryScree
                       tooltip: _tabIndex == 0 ? '添加物品' : '写日记',
                       icon: const Icon(CupertinoIcons.add_circled,
                           size: 23, color: AppColors.primaryCoral),
-                      onPressed:
-                          _tabIndex == 0 ? _showAddChecklistDialog : _showAddDiaryDialog,
+                      onPressed: _tabIndex == 0
+                          ? _showAddChecklistDialog
+                          : _showAddDiaryDialog,
                     ),
                   ],
                 ),
@@ -252,11 +262,13 @@ class _ChecklistAndDiaryScreenState extends ConsumerState<ChecklistAndDiaryScree
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
                                   children: [
                                     const Text('待产包准备进度',
                                         style: TextStyle(
-                                            fontSize: 13, fontWeight: FontWeight.w600)),
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w600)),
                                     Text(
                                       '$checkedCount / ${allItems.length}',
                                       style: const TextStyle(
@@ -271,12 +283,13 @@ class _ChecklistAndDiaryScreenState extends ConsumerState<ChecklistAndDiaryScree
                                 ClipRRect(
                                   borderRadius: BorderRadius.circular(999),
                                   child: LinearProgressIndicator(
-                                    value:
-                                        allItems.isEmpty ? 0 : checkedCount / allItems.length,
+                                    value: allItems.isEmpty
+                                        ? 0
+                                        : checkedCount / allItems.length,
                                     minHeight: 6,
                                     backgroundColor: AppColors.sageSoft,
-                                    valueColor:
-                                        const AlwaysStoppedAnimation(AppColors.sageGreen),
+                                    valueColor: const AlwaysStoppedAnimation(
+                                        AppColors.sageGreen),
                                   ),
                                 ),
                               ],
@@ -291,7 +304,8 @@ class _ChecklistAndDiaryScreenState extends ConsumerState<ChecklistAndDiaryScree
                                 return Padding(
                                   padding: const EdgeInsets.only(right: 8),
                                   child: GestureDetector(
-                                    onTap: () => setState(() => _selectedCategory = e.key),
+                                    onTap: () => setState(
+                                        () => _selectedCategory = e.key),
                                     child: Container(
                                       padding: const EdgeInsets.symmetric(
                                           horizontal: 13, vertical: 6.5),
@@ -299,21 +313,25 @@ class _ChecklistAndDiaryScreenState extends ConsumerState<ChecklistAndDiaryScree
                                         color: selected
                                             ? AppColors.primaryCoral
                                             : (isDark
-                                                ? AppColors.darkCard.withAlpha(180)
+                                                ? AppColors.darkCard
+                                                    .withAlpha(180)
                                                 : Colors.white.withAlpha(185)),
-                                        borderRadius: BorderRadius.circular(999),
+                                        borderRadius:
+                                            BorderRadius.circular(999),
                                         border: selected
                                             ? null
                                             : Border.all(
-                                                color: Colors.white.withAlpha(220),
+                                                color:
+                                                    Colors.white.withAlpha(220),
                                               ),
                                       ),
                                       child: Text(
                                         e.value,
                                         style: TextStyle(
                                           fontSize: 12,
-                                          fontWeight:
-                                              selected ? FontWeight.w600 : FontWeight.w500,
+                                          fontWeight: selected
+                                              ? FontWeight.w600
+                                              : FontWeight.w500,
                                           color: selected
                                               ? Colors.white
                                               : AppColors.textSecondary,
@@ -327,11 +345,14 @@ class _ChecklistAndDiaryScreenState extends ConsumerState<ChecklistAndDiaryScree
                           ),
                           const SizedBox(height: 12),
                           GlassCard(
-                            padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 12),
+                            padding: const EdgeInsets.symmetric(
+                                vertical: 4, horizontal: 12),
                             radius: 22,
                             child: Column(
                               children: [
-                                for (int i = 0; i < visibleItems.length; i++) ...[
+                                for (int i = 0;
+                                    i < visibleItems.length;
+                                    i++) ...[
                                   if (i > 0) const Divider(height: 1),
                                   Builder(builder: (_) {
                                     final item = visibleItems[i];
@@ -340,12 +361,14 @@ class _ChecklistAndDiaryScreenState extends ConsumerState<ChecklistAndDiaryScree
                                           .read(bumpAppProvider.notifier)
                                           .toggleChecklistItem(item.id),
                                       child: Padding(
-                                        padding: const EdgeInsets.symmetric(vertical: 10),
+                                        padding: const EdgeInsets.symmetric(
+                                            vertical: 10),
                                         child: Row(
                                           children: [
                                             Icon(
                                               item.isChecked
-                                                  ? CupertinoIcons.checkmark_circle_fill
+                                                  ? CupertinoIcons
+                                                      .checkmark_circle_fill
                                                   : CupertinoIcons.circle,
                                               size: 20,
                                               color: item.isChecked
@@ -355,14 +378,16 @@ class _ChecklistAndDiaryScreenState extends ConsumerState<ChecklistAndDiaryScree
                                             const SizedBox(width: 10),
                                             Expanded(
                                               child: Column(
-                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
                                                 children: [
                                                   Text(
                                                     item.title,
                                                     style: TextStyle(
                                                       fontSize: 13.5,
                                                       decoration: item.isChecked
-                                                          ? TextDecoration.lineThrough
+                                                          ? TextDecoration
+                                                              .lineThrough
                                                           : null,
                                                       color: item.isChecked
                                                           ? AppColors.textMuted
@@ -373,16 +398,20 @@ class _ChecklistAndDiaryScreenState extends ConsumerState<ChecklistAndDiaryScree
                                                     '${_categories[item.category] ?? ''} · 数量 ${item.quantity}',
                                                     style: const TextStyle(
                                                         fontSize: 11,
-                                                        color: AppColors.textSecondary),
+                                                        color: AppColors
+                                                            .textSecondary),
                                                   ),
                                                 ],
                                               ),
                                             ),
                                             IconButton(
-                                              icon: const Icon(CupertinoIcons.xmark, size: 15),
+                                              icon: const Icon(
+                                                  CupertinoIcons.xmark,
+                                                  size: 15),
                                               color: AppColors.textMuted,
                                               onPressed: () => ref
-                                                  .read(bumpAppProvider.notifier)
+                                                  .read(
+                                                      bumpAppProvider.notifier)
                                                   .deleteChecklistItem(item.id),
                                             ),
                                           ],
@@ -397,20 +426,21 @@ class _ChecklistAndDiaryScreenState extends ConsumerState<ChecklistAndDiaryScree
                         ],
                       )
                     : appState.diaryEntries.isEmpty
-                        ? Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                        ? const Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 20),
                             child: Center(
                               child: GlassCard(
                                 child: Column(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    const Icon(CupertinoIcons.book,
+                                    Icon(CupertinoIcons.book,
                                         size: 30, color: AppColors.textMuted),
-                                    const SizedBox(height: 8),
-                                    const Text(
+                                    SizedBox(height: 8),
+                                    Text(
                                       '还没有孕期日记，点右上角「+」记录第一篇吧',
                                       style: TextStyle(
-                                          fontSize: 12.5, color: AppColors.textSecondary),
+                                          fontSize: 12.5,
+                                          color: AppColors.textSecondary),
                                     ),
                                   ],
                                 ),
@@ -420,7 +450,8 @@ class _ChecklistAndDiaryScreenState extends ConsumerState<ChecklistAndDiaryScree
                         : ListView.separated(
                             padding: const EdgeInsets.fromLTRB(20, 4, 20, 96),
                             itemCount: appState.diaryEntries.length,
-                            separatorBuilder: (_, __) => const SizedBox(height: 12),
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(height: 12),
                             itemBuilder: (_, idx) {
                               final entry = appState.diaryEntries[idx];
                               return GlassCard(
@@ -428,7 +459,8 @@ class _ChecklistAndDiaryScreenState extends ConsumerState<ChecklistAndDiaryScree
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Row(
-                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
                                       children: [
                                         StatusPill(
                                           text:
@@ -437,16 +469,19 @@ class _ChecklistAndDiaryScreenState extends ConsumerState<ChecklistAndDiaryScree
                                           bgColor: AppColors.primarySoft,
                                         ),
                                         Text(
-                                          DateFormat('MM.dd HH:mm').format(entry.createdAt),
+                                          DateFormat('MM.dd HH:mm')
+                                              .format(entry.createdAt),
                                           style: const TextStyle(
-                                              fontSize: 11, color: AppColors.textSecondary),
+                                              fontSize: 11,
+                                              color: AppColors.textSecondary),
                                         ),
                                       ],
                                     ),
                                     if (entry.content.isNotEmpty) ...[
                                       const SizedBox(height: 10),
                                       Text(entry.content,
-                                          style: const TextStyle(fontSize: 13.5, height: 1.5)),
+                                          style: const TextStyle(
+                                              fontSize: 13.5, height: 1.5)),
                                     ],
                                     if (entry.imagePaths.isNotEmpty) ...[
                                       const SizedBox(height: 10),
@@ -456,16 +491,21 @@ class _ChecklistAndDiaryScreenState extends ConsumerState<ChecklistAndDiaryScree
                                         children: entry.imagePaths.map((p) {
                                           final exists = File(p).existsSync();
                                           return ClipRRect(
-                                            borderRadius: BorderRadius.circular(12),
+                                            borderRadius:
+                                                BorderRadius.circular(12),
                                             child: exists
                                                 ? Image.file(File(p),
-                                                    width: 92, height: 92, fit: BoxFit.cover)
+                                                    width: 92,
+                                                    height: 92,
+                                                    fit: BoxFit.cover)
                                                 : Container(
                                                     width: 92,
                                                     height: 92,
-                                                    color: AppColors.surfaceTint,
+                                                    color:
+                                                        AppColors.surfaceTint,
                                                     alignment: Alignment.center,
-                                                    child: const Icon(CupertinoIcons.photo),
+                                                    child: const Icon(
+                                                        CupertinoIcons.photo),
                                                   ),
                                           );
                                         }).toList(),

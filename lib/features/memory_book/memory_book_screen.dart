@@ -12,7 +12,7 @@ import '../../core/widgets/motion_widgets.dart';
 class MemoryBookScreen extends ConsumerWidget {
   const MemoryBookScreen({super.key});
 
-  String _buildMarkdown(BumpAppState state) {
+  static String buildMarkdown(BumpAppState state) {
     final c = state.config;
     final doneCheckups = state.checkups.where((e) => e.isCompleted).toList();
     final totalKicks =
@@ -27,7 +27,8 @@ class MemoryBookScreen extends ConsumerWidget {
       ..writeln('- **当前孕周**：孕 ${c.currentWeek} 周 + ${c.currentDayRemainder} 天')
       ..writeln('- **预产期**：${df.format(c.dueDate)}（距见面 ${c.daysRemaining} 天）')
       ..writeln('- **累计有效胎动**：$totalKicks 次（共 ${state.kickSessions.length} 轮）')
-      ..writeln('- **已完成产检**：${doneCheckups.length} / ${state.checkups.length} 次')
+      ..writeln(
+          '- **已完成产检**：${doneCheckups.length} / ${state.checkups.length} 次')
       ..writeln(
           '- **待产包进度**：${state.checklist.where((e) => e.isChecked).length} / ${state.checklist.length} 件')
       ..writeln('- **孕期日记**：${state.diaryEntries.length} 篇');
@@ -56,7 +57,7 @@ class MemoryBookScreen extends ConsumerWidget {
       buf
         ..writeln()
         ..writeln('## 孕期温暖日记');
-      for (final entry in state.diaryEntries.take(20)) {
+      for (final entry in state.diaryEntries.reversed) {
         buf
           ..writeln(
               '### ${df.format(entry.createdAt)} · 孕 ${entry.weekNumber} 周')
@@ -228,11 +229,11 @@ class MemoryBookScreen extends ConsumerWidget {
                 SizedBox(
                   width: double.infinity,
                   child: InkPillButton(
-                    label: '复制完整纪念册（Markdown）',
+                    label: '复制全部文字（Markdown）',
                     icon: CupertinoIcons.doc_on_doc,
                     height: 50,
                     onTap: () async {
-                      final text = _buildMarkdown(state);
+                      final text = buildMarkdown(state);
                       await Clipboard.setData(ClipboardData(text: text));
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(

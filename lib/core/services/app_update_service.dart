@@ -36,11 +36,12 @@ class AppUpdateService {
   static const String _repoOwner = 'feyakit';
   static const String _repoName = 'xiaoman-bump';
   static const String _fallbackVersion =
-      String.fromEnvironment('APP_VERSION', defaultValue: '3.1.0');
+      String.fromEnvironment('APP_VERSION', defaultValue: '4.0.0');
 
   static const MethodChannel _channel =
       MethodChannel('com.xiaomanbump.xiaoman_bump/updater');
 
+  static const preview = bool.fromEnvironment('TIDE_PREVIEW');
   static bool _autoCheckedThisSession = false;
 
   static Future<String> getCurrentVersion() async {
@@ -96,7 +97,7 @@ class AppUpdateService {
   }
 
   static bool get shouldRunAutoCheck {
-    if (kIsWeb || !Platform.isAndroid || _autoCheckedThisSession) {
+    if (preview || kIsWeb || !Platform.isAndroid || _autoCheckedThisSession) {
       return false;
     }
     _autoCheckedThisSession = true;
@@ -131,9 +132,8 @@ class AppUpdateService {
     final apkAsset = _pickBestApkAsset(assets);
     final downloadUrl =
         (apkAsset?['browser_download_url'] ?? '').toString().trim();
-    final fileName = (apkAsset?['name'] ?? 'xiaoman-bump-$tagName.apk')
-        .toString()
-        .trim();
+    final fileName =
+        (apkAsset?['name'] ?? 'xiaoman-bump-$tagName.apk').toString().trim();
     final size = (apkAsset?['size'] as num?)?.toInt() ?? 0;
 
     final hasUpdate = latest.isNotEmpty &&
@@ -175,7 +175,8 @@ class AppUpdateService {
     CancelToken? cancelToken,
   }) async {
     final dir = await getTemporaryDirectory();
-    final safeName = info.apkFileName.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
+    final safeName =
+        info.apkFileName.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
     final savePath = '${dir.path}/$safeName';
     final file = File(savePath);
     if (await file.exists()) {

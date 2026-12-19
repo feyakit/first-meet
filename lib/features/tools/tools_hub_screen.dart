@@ -1,3 +1,5 @@
+import '../medicine/medicine_screen.dart';
+import '../../core/widgets/bay.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -10,7 +12,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/bump_card.dart';
 import '../../core/widgets/motion_widgets.dart';
 
-/// Tab 2: 健康记录中心（常驻 3 项健康总览 + 平滑过渡分段 + IOM 医学参考曲线）
+/// 健康记录中心
 class ToolsHubScreen extends ConsumerStatefulWidget {
   const ToolsHubScreen({super.key});
 
@@ -58,80 +60,70 @@ class _ToolsHubScreenState extends ConsumerState<ToolsHubScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Dawn Chapter「Reading Year」风格顶部：衬线大标题 + 圆形新增按钮
-                Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '健康记录',
-                            style: AppType.serif(
-                              30,
-                              color: context.inkPrimary,
-                              letterSpacing: -0.5,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '孕 ${config.currentWeek} 周 · 体重、胎动、血糖血压与宫缩',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              color: context.inkSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    CreamCircleButton(
-                      icon: CupertinoIcons.add,
-                      tooltip: '记体征',
-                      onTap: () => context.push('/tools/metrics'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 18),
-
-                // 招牌三列衬线大数字（无重框、直接落在暖米色纸底上，呼吸感拉满）
+                PageHeading('健康记录',
+                    '孕 ${config.currentWeek} 周  ·  ${DateFormat('M月d日').format(DateTime.now())}',
+                    action: IconButton.filled(
+                        tooltip: '记体征',
+                        onPressed: () => context.push('/tools/metrics'),
+                        icon: const Icon(Icons.add))),
                 FadeSlideIn(
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: _EditorialStatColumn(
-                          value: latestWeight != null
-                              ? latestWeight.toStringAsFixed(1)
-                              : '--',
-                          unit: 'kg 当前体重',
-                          active: _section == 0,
-                          onTap: () => setState(() => _section = 0),
-                        ),
-                      ),
-                      Expanded(
-                        child: _EditorialStatColumn(
-                          value: '$totalEffectiveKicks',
-                          unit: '次 有效胎动',
-                          active: _section == 1,
-                          onTap: () => setState(() => _section = 1),
-                        ),
-                      ),
-                      Expanded(
-                        child: _EditorialStatColumn(
-                          value: '$doneCheckups/${appState.checkups.length}',
-                          unit: '产检已完成',
-                          active: false,
-                          onTap: () => context.go('/checkups'),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 14),
-
+                    child: GlassCard(
+                        padding: const EdgeInsets.symmetric(
+                            vertical: 20, horizontal: 14),
+                        child: Row(children: [
+                          for (final (label, value, icon, tone, tab) in [
+                            (
+                              weights.isEmpty ? '孕前 kg' : '最近 kg',
+                              latestWeight?.toStringAsFixed(1) ?? '—',
+                              Icons.monitor_weight_outlined,
+                              AppColors.sageGreen,
+                              0
+                            ),
+                            (
+                              '累计胎动',
+                              '$totalEffectiveKicks',
+                              Icons.touch_app_outlined,
+                              AppColors.ember,
+                              1
+                            ),
+                            (
+                              '完成产检',
+                              '$doneCheckups/${appState.checkups.length}',
+                              Icons.event_available_outlined,
+                              AppColors.hazeBlue,
+                              2
+                            )
+                          ])
+                            Expanded(
+                                child: SpringTap(
+                                    onTap: () {
+                                      if (tab == 2) {
+                                        context.go('/checkups');
+                                      } else {
+                                        setState(() => _section = tab);
+                                      }
+                                    },
+                                    child: Column(children: [
+                                      Icon(icon,
+                                          color: context.isDarkMode
+                                              ? context.inkPrimary
+                                              : tone),
+                                      const SizedBox(height: 7),
+                                      FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: Text(value,
+                                              style: TextStyle(
+                                                  fontWeight: FontWeight.w800,
+                                                  fontSize: 24,
+                                                  color: context.inkPrimary))),
+                                      Text(label,
+                                          style: TextStyle(
+                                              fontSize: 12,
+                                              color: context.inkSecondary))
+                                    ])))
+                        ]))),
+                const SizedBox(height: 17),
+                const MedicineLink(),
                 SoftSegmentedSwitch<int>(
                   items: const [
                     (0, '体重'),
@@ -143,9 +135,8 @@ class _ToolsHubScreenState extends ConsumerState<ToolsHubScreen> {
                   onChanged: (v) => setState(() => _section = v),
                 ),
                 const SizedBox(height: 14),
-
                 AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 240),
+                  duration: motion(context, 240),
                   switchInCurve: Curves.easeOutCubic,
                   transitionBuilder: (child, anim) => FadeTransition(
                     opacity: anim,
@@ -194,7 +185,6 @@ class _ToolsHubScreenState extends ConsumerState<ToolsHubScreen> {
     required double maxGain,
   }) {
     if (_section == 0) {
-      final baseWeight = config.preWeightKg ?? 52.0;
       return Column(
         children: [
           GlassCard(
@@ -245,39 +235,35 @@ class _ToolsHubScreenState extends ConsumerState<ToolsHubScreen> {
                         minimumSize: const Size(0, 38),
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                       ),
-                      onPressed: () => context.push('/tools/metrics'),
+                      onPressed: () =>
+                          context.push('/tools/metrics?add=weight'),
                       icon: const Icon(CupertinoIcons.add, size: 15),
-                      label: const Text('记体重', style: TextStyle(fontSize: 12.5)),
+                      label:
+                          const Text('记体重', style: TextStyle(fontSize: 12.5)),
                     ),
                   ],
                 ),
                 const SizedBox(height: 6),
-                Text(
-                  '按孕前 BMI 参考，全孕期建议总增重 ${minGain.toStringAsFixed(1)} ~ ${maxGain.toStringAsFixed(1)} kg',
-                  style: const TextStyle(
-                      fontSize: 11.5, color: AppColors.textSecondary),
-                ),
+                if (config.preBmi != null)
+                  Text('按孕前 BMI 估算，全孕期增重参考 $minGain – $maxGain kg',
+                      style:
+                          TextStyle(fontSize: 12, color: context.inkSecondary)),
                 const SizedBox(height: 16),
-                SizedBox(
-                  height: 175,
-                  child: weights.length >= 2
-                      ? _MiniWeightChart(metrics: weights.reversed.toList())
-                      : _ReferenceGainChart(
-                          baseWeight: baseWeight,
-                          minGain: minGain,
-                          maxGain: maxGain,
-                          currentWeek: config.currentWeek.clamp(4, 40),
-                        ),
-                ),
-                if (weights.length < 2)
-                  const Padding(
-                    padding: EdgeInsets.only(top: 8),
-                    child: Text(
-                      '上图为 IOM 医学标准增重参考曲线，记录 2 次体重后将叠加你的实际曲线。',
-                      style: TextStyle(
-                          fontSize: 11, color: AppColors.textSecondary),
-                    ),
-                  ),
+                if (weights.length >= 2)
+                  SizedBox(
+                      height: 175,
+                      child:
+                          _MiniWeightChart(metrics: weights.reversed.toList()))
+                else
+                  Center(
+                      child: Column(children: [
+                    const Icon(Icons.insights_rounded,
+                        size: 44, color: AppColors.sageGreen),
+                    const SizedBox(height: 10),
+                    Text('再记录 ${2 - weights.length} 次体重后显示趋势',
+                        style: TextStyle(color: context.inkSecondary)),
+                    const SizedBox(height: 12),
+                  ])),
               ],
             ),
           ),
@@ -538,130 +524,6 @@ class _ToolsHubScreenState extends ConsumerState<ToolsHubScreen> {
   }
 }
 
-class _EditorialStatColumn extends StatelessWidget {
-  final String value;
-  final String unit;
-  final bool active;
-  final VoidCallback onTap;
-
-  const _EditorialStatColumn({
-    required this.value,
-    required this.unit,
-    required this.active,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppType.serif(
-              28,
-              color: active ? AppColors.ember : context.inkPrimary,
-              tabular: true,
-              letterSpacing: -0.5,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            unit,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 11.5,
-              color: context.inkSecondary,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// IOM 医学标准增重参考曲线（让空数据状态下也有极高专业可视化美感）
-class _ReferenceGainChart extends StatelessWidget {
-  final double baseWeight;
-  final double minGain;
-  final double maxGain;
-  final int currentWeek;
-
-  const _ReferenceGainChart({
-    required this.baseWeight,
-    required this.minGain,
-    required this.maxGain,
-    required this.currentWeek,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final midGain = (minGain + maxGain) / 2;
-    const weeks = [4.0, 12.0, 20.0, 28.0, 36.0, 40.0];
-    const ratios = [0.02, 0.12, 0.36, 0.64, 0.90, 1.0];
-    final spots = [
-      for (int i = 0; i < weeks.length; i++)
-        FlSpot(weeks[i], baseWeight + midGain * ratios[i]),
-    ];
-
-    return LineChart(
-      LineChartData(
-        minX: 4,
-        maxX: 40,
-        minY: (baseWeight - 1).floorToDouble(),
-        maxY: (baseWeight + maxGain + 1).ceilToDouble(),
-        gridData: FlGridData(
-          show: true,
-          drawVerticalLine: false,
-          getDrawingHorizontalLine: (_) => FlLine(
-            color: AppColors.borderWarm.withAlpha(140),
-            strokeWidth: 0.8,
-          ),
-        ),
-        borderData: FlBorderData(show: false),
-        titlesData: FlTitlesData(
-          topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          rightTitles:
-              const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          bottomTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              interval: 8,
-              getTitlesWidget: (v, _) => Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Text(
-                  '${v.toInt()}周',
-                  style: const TextStyle(
-                      fontSize: 10, color: AppColors.textSecondary),
-                ),
-              ),
-            ),
-          ),
-        ),
-        lineBarsData: [
-          LineChartBarData(
-            spots: spots,
-            isCurved: true,
-            gradient: AppColors.heroGradient,
-            barWidth: 2.8,
-            dotData: const FlDotData(show: true),
-            belowBarData: BarAreaData(
-              show: true,
-              color: AppColors.primaryCoral.withAlpha(26),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _MiniWeightChart extends StatelessWidget {
   final List<HealthMetric> metrics;
   const _MiniWeightChart({required this.metrics});
@@ -690,7 +552,8 @@ class _MiniWeightChart extends StatelessWidget {
         ),
         borderData: FlBorderData(show: false),
         titlesData: FlTitlesData(
-          topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          topTitles:
+              const AxisTitles(sideTitles: SideTitles(showTitles: false)),
           rightTitles:
               const AxisTitles(sideTitles: SideTitles(showTitles: false)),
           bottomTitles: AxisTitles(

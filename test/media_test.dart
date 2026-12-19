@@ -12,7 +12,8 @@ import 'package:xiaoman_bump/core/services/ai_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   const channel = MethodChannel('plugins.flutter.io/path_provider');
   late Directory sandbox;
   late HttpServer server;
@@ -23,7 +24,8 @@ void main() {
   tearDownAll(() => HttpOverrides.global = overrides);
   setUp(() async {
     sandbox = await Directory.systemTemp.createTemp('media-test');
-    messenger.setMockMethodCallHandler(channel, (_) async => '${sandbox.path}/documents');
+    messenger.setMockMethodCallHandler(
+        channel, (_) async => '${sandbox.path}/documents');
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     url = 'http://127.0.0.1:${server.port}';
   });
@@ -33,6 +35,33 @@ void main() {
     await sandbox.delete(recursive: true);
   });
 
+  test('chat sends only the latest eight prior turns, then one question',
+      () async {
+    late List messages;
+    server.listen((request) async {
+      messages =
+          jsonDecode(await utf8.decoder.bind(request).join())['messages'];
+      request.response.headers.contentType = ContentType.json;
+      request.response.write('{"choices":[{"message":{"content":"ok"}}]}');
+      await request.response.close();
+    });
+    await AiService().askPregnancyAssistant(
+        config: PregnancyConfig.initial()
+            .copyWith(aiBaseUrl: url, aiApiKey: 'example'),
+        history: [
+          for (int i = 0; i < 12; i++)
+            ChatMessage(
+                id: '$i',
+                isUser: i.isEven,
+                text: '$i',
+                timestamp: DateTime.now())
+        ],
+        question: 'new');
+    expect(messages.skip(1).map((e) => e['content']),
+        [for (int i = 4; i < 12; i++) '$i', 'new']);
+    expect(AiService.allowed('http://example.org/chat'), isFalse);
+    expect(AiService.allowed('https://example.org/v1'), isTrue);
+  });
   test('picked image survives removal of the picker cache', () async {
     final bytes = img.encodePng(img.Image(width: 10, height: 12));
     final cache = await File('${sandbox.path}/picked.png').writeAsBytes(bytes);
@@ -44,11 +73,22 @@ void main() {
 
   const family = 'abcd1234-1234-4567-abcd-1234567890ab';
   Map<String, dynamic> snapshot(String path) => {
-    'checkups': [{'reportImagePaths': [path]}],
-    'diaryEntries': [{'imagePaths': [path]}],
-    'extra': {'notes': ['untouched']},
-  };
-  test('private immutable storage round trip across both collections', () async {
+        'checkups': [
+          {
+            'reportImagePaths': [path]
+          }
+        ],
+        'diaryEntries': [
+          {
+            'imagePaths': [path]
+          }
+        ],
+        'extra': {
+          'notes': ['untouched']
+        },
+      };
+  test('private immutable storage round trip across both collections',
+      () async {
     final bytes = img.encodePng(img.Image(width: 10, height: 12));
     final photo = await File('${sandbox.path}/photo.png').writeAsBytes(bytes);
     final client = SupabaseClient(url, 'test');
@@ -66,8 +106,11 @@ void main() {
         expect(request.headers.value('x-upsert'), isNot('true'));
         final boundary = request.headers.contentType!.parameters['boundary']!;
         final body = await latin1.decoder.bind(request).join();
-        final part = body.split('--$boundary').firstWhere((p) => p.contains('filename='));
-        stored = latin1.encode(part.substring(part.indexOf('\r\n\r\n') + 4, part.length - 2));
+        final part = body
+            .split('--$boundary')
+            .firstWhere((p) => p.contains('filename='));
+        stored = latin1.encode(
+            part.substring(part.indexOf('\r\n\r\n') + 4, part.length - 2));
         response.headers.contentType = ContentType.json;
         response.write(jsonEncode({'Key': key}));
       } else {
@@ -95,7 +138,8 @@ void main() {
     expect(requests.where((r) => r == 'GET'), hasLength(1));
   });
 
-  test('rejects invalid families and untrusted keys before network access', () async {
+  test('rejects invalid families and untrusted keys before network access',
+      () async {
     final client = SupabaseClient(url, 'test');
     addTearDown(client.dispose);
     var requests = 0;
@@ -104,11 +148,19 @@ void main() {
       await request.response.close();
     });
     final hash = sha256.convert([1]).toString();
-    for (final value in ['/$hash', 'other/$hash', '$family/../$hash', '$family/file']) {
-      await expectLater(MediaService.download(client, family, snapshot(value)), throwsFormatException);
+    for (final value in [
+      '/$hash',
+      'other/$hash',
+      '$family/../$hash',
+      '$family/file'
+    ]) {
+      await expectLater(MediaService.download(client, family, snapshot(value)),
+          throwsFormatException);
     }
-    await expectLater(MediaService.upload(client, '../', {}), throwsFormatException);
-    await expectLater(MediaService.download(client, '../', {}), throwsFormatException);
+    await expectLater(
+        MediaService.upload(client, '../', {}), throwsFormatException);
+    await expectLater(
+        MediaService.download(client, '../', {}), throwsFormatException);
     expect(requests, 0);
   });
 
@@ -119,18 +171,25 @@ void main() {
     final invalid = [1, 2, 3];
     final hash = sha256.convert(invalid);
     server.listen((request) async {
-      request.response.add(request.uri.path.endsWith('$hash') ? invalid : bytes);
+      request.response
+          .add(request.uri.path.endsWith('$hash') ? invalid : bytes);
       await request.response.close();
     });
-    for (final digest in [sha256.convert([4]), hash]) {
-      await expectLater(MediaService.download(client, family, snapshot('$family/$digest')), throwsFormatException);
+    for (final digest in [
+      sha256.convert([4]),
+      hash
+    ]) {
+      await expectLater(
+          MediaService.download(client, family, snapshot('$family/$digest')),
+          throwsFormatException);
     }
     expect(sandbox.listSync(recursive: true).whereType<File>(), isEmpty);
   });
 
   test('AI sends a bounded JPEG without overwriting the report', () async {
     final original = img.encodePng(img.Image(width: 2400, height: 600));
-    final file = await File('${sandbox.path}/report.png').writeAsBytes(original);
+    final file =
+        await File('${sandbox.path}/report.png').writeAsBytes(original);
     late String data;
     server.listen((request) async {
       final body = jsonDecode(await utf8.decoder.bind(request).join());
@@ -140,8 +199,10 @@ void main() {
       await request.response.close();
     });
     final result = await AiService().analyzeCheckupReport(
-      config: PregnancyConfig.initial().copyWith(aiBaseUrl: url, aiApiKey: 'test'),
-      checkupTitle: 'test', imagePath: file.path,
+      config:
+          PregnancyConfig.initial().copyWith(aiBaseUrl: url, aiApiKey: 'test'),
+      checkupTitle: 'test',
+      imagePath: file.path,
     );
     expect(result, startsWith('ok'));
     expect(data, startsWith('data:image/jpeg;base64,'));

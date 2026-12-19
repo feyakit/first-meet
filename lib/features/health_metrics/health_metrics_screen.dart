@@ -10,14 +10,27 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/bump_card.dart';
 
 class HealthMetricsScreen extends ConsumerStatefulWidget {
-  const HealthMetricsScreen({super.key});
+  final String? add;
+  const HealthMetricsScreen({super.key, this.add});
 
   @override
-  ConsumerState<HealthMetricsScreen> createState() => _HealthMetricsScreenState();
+  ConsumerState<HealthMetricsScreen> createState() =>
+      _HealthMetricsScreenState();
 }
 
 class _HealthMetricsScreenState extends ConsumerState<HealthMetricsScreen> {
   String _selectedType = 'weight';
+
+  @override
+  void initState() {
+    super.initState();
+    if (['weight', 'blood_sugar', 'blood_pressure'].contains(widget.add)) {
+      _selectedType = widget.add!;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _showAddDialog();
+      });
+    }
+  }
 
   Future<void> _showAddDialog() async {
     final primaryCtrl = TextEditingController();
@@ -33,7 +46,7 @@ class _HealthMetricsScreenState extends ConsumerState<HealthMetricsScreen> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
       ),
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => Padding(
+        builder: (ctx, setModalState) => SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(
             20,
             20,
@@ -50,7 +63,8 @@ class _HealthMetricsScreenState extends ConsumerState<HealthMetricsScreen> {
                     : _selectedType == 'blood_sugar'
                         ? '记录血糖 (mmol/L)'
                         : '记录血压 (mmHg)',
-                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                style:
+                    const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 14),
               if (_selectedType == 'blood_sugar') ...[
@@ -58,9 +72,11 @@ class _HealthMetricsScreenState extends ConsumerState<HealthMetricsScreen> {
                   spacing: 8,
                   children: ['空腹', '早餐后2h', '午餐后2h', '晚餐后2h']
                       .map((t) => ChoiceChip(
-                            label: Text(t, style: const TextStyle(fontSize: 12)),
+                            label:
+                                Text(t, style: const TextStyle(fontSize: 12)),
                             selected: sugarTag == t,
-                            onSelected: (_) => setModalState(() => sugarTag = t),
+                            onSelected: (_) =>
+                                setModalState(() => sugarTag = t),
                           ))
                       .toList(),
                 ),
@@ -69,7 +85,8 @@ class _HealthMetricsScreenState extends ConsumerState<HealthMetricsScreen> {
               TextField(
                 controller: primaryCtrl,
                 autofocus: true,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
                 decoration: InputDecoration(
                   labelText: _selectedType == 'weight'
                       ? '当前体重 (kg)'
@@ -82,8 +99,10 @@ class _HealthMetricsScreenState extends ConsumerState<HealthMetricsScreen> {
                 const SizedBox(height: 10),
                 TextField(
                   controller: secondaryCtrl,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(labelText: '舒张压 / 低压 (mmHg)'),
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  decoration:
+                      const InputDecoration(labelText: '舒张压 / 低压 (mmHg)'),
                 ),
               ],
               const SizedBox(height: 10),
@@ -97,10 +116,14 @@ class _HealthMetricsScreenState extends ConsumerState<HealthMetricsScreen> {
                 child: FilledButton(
                   onPressed: () async {
                     final v1 = double.tryParse(primaryCtrl.text.trim());
-                    if (v1 == null) return;
+                    if (v1 == null || !v1.isFinite || v1 <= 0) return;
                     final v2 = _selectedType == 'blood_pressure'
                         ? double.tryParse(secondaryCtrl.text.trim())
                         : null;
+                    if (_selectedType == 'blood_pressure' &&
+                        (v2 == null || !v2.isFinite || v2 <= 0)) {
+                      return;
+                    }
                     final metric = HealthMetric(
                       id: const Uuid().v4(),
                       metricType: _selectedType,
@@ -108,9 +131,13 @@ class _HealthMetricsScreenState extends ConsumerState<HealthMetricsScreen> {
                       valueSecondary: v2,
                       tag: _selectedType == 'blood_sugar' ? sugarTag : null,
                       recordedAt: DateTime.now(),
-                      note: noteCtrl.text.trim().isEmpty ? null : noteCtrl.text.trim(),
+                      note: noteCtrl.text.trim().isEmpty
+                          ? null
+                          : noteCtrl.text.trim(),
                     );
-                    await ref.read(bumpAppProvider.notifier).addHealthMetric(metric);
+                    await ref
+                        .read(bumpAppProvider.notifier)
+                        .addHealthMetric(metric);
                     if (ctx.mounted) Navigator.pop(ctx);
                   },
                   child: const Text('保存记录'),
@@ -127,8 +154,9 @@ class _HealthMetricsScreenState extends ConsumerState<HealthMetricsScreen> {
   Widget build(BuildContext context) {
     final appState = ref.watch(bumpAppProvider);
     final config = appState.config;
-    final filtered =
-        appState.healthMetrics.where((m) => m.metricType == _selectedType).toList();
+    final filtered = appState.healthMetrics
+        .where((m) => m.metricType == _selectedType)
+        .toList();
     final (minGain, maxGain) = config.recommendedTotalWeightGain;
 
     return Scaffold(
@@ -140,7 +168,8 @@ class _HealthMetricsScreenState extends ConsumerState<HealthMetricsScreen> {
         foregroundColor: Colors.white,
         elevation: 4,
         icon: const Icon(CupertinoIcons.add, size: 18),
-        label: const Text('记一笔', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+        label: const Text('记一笔',
+            style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
       ),
       body: AmbientMeshBackground(
         child: SafeArea(
@@ -168,20 +197,24 @@ class _HealthMetricsScreenState extends ConsumerState<HealthMetricsScreen> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             const Text('体重变化趋势',
-                                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                                style: TextStyle(
+                                    fontWeight: FontWeight.w600, fontSize: 14)),
                             if (config.preWeightKg != null)
                               StatusPill(
-                                text: '孕前 ${config.preWeightKg!.toStringAsFixed(1)} kg',
+                                text:
+                                    '孕前 ${config.preWeightKg!.toStringAsFixed(1)} kg',
                                 textColor: AppColors.sageGreen,
                                 bgColor: AppColors.sageSoft,
                               ),
                           ],
                         ),
                         const SizedBox(height: 5),
-                        Text(
-                          '按孕前 BMI 参考，整个孕期建议总增重 ${minGain.toStringAsFixed(1)} ~ ${maxGain.toStringAsFixed(1)} kg',
-                          style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
-                        ),
+                        if (config.preBmi != null)
+                          Text(
+                            '按孕前 BMI 参考，整个孕期建议总增重 ${minGain.toStringAsFixed(1)} ~ ${maxGain.toStringAsFixed(1)} kg',
+                            style: const TextStyle(
+                                fontSize: 11.5, color: AppColors.textSecondary),
+                          ),
                         const SizedBox(height: 16),
                         if (filtered.length < 2)
                           const Padding(
@@ -189,14 +222,17 @@ class _HealthMetricsScreenState extends ConsumerState<HealthMetricsScreen> {
                             child: Center(
                               child: Text(
                                 '记录 2 次及以上体重后将自动绘制趋势曲线',
-                                style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                                style: TextStyle(
+                                    color: AppColors.textSecondary,
+                                    fontSize: 12),
                               ),
                             ),
                           )
                         else
                           SizedBox(
                             height: 175,
-                            child: _WeightLineChart(metrics: filtered.reversed.toList()),
+                            child: _WeightLineChart(
+                                metrics: filtered.reversed.toList()),
                           ),
                       ],
                     ),
@@ -208,12 +244,14 @@ class _HealthMetricsScreenState extends ConsumerState<HealthMetricsScreen> {
                     padding: EdgeInsets.all(14),
                     child: Row(
                       children: [
-                        Icon(CupertinoIcons.info_circle, size: 17, color: AppColors.hazeBlue),
+                        Icon(CupertinoIcons.info_circle,
+                            size: 17, color: AppColors.hazeBlue),
                         SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             '妊娠期血糖参考：空腹 < 5.1 mmol/L，餐后 2 小时 < 6.7 mmol/L。',
-                            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                            style: TextStyle(
+                                fontSize: 12, color: AppColors.textSecondary),
                           ),
                         ),
                       ],
@@ -226,11 +264,13 @@ class _HealthMetricsScreenState extends ConsumerState<HealthMetricsScreen> {
                 if (filtered.isEmpty)
                   const GlassCard(
                     child: Text('暂无记录，点击右下角「记一笔」开始吧。',
-                        style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
+                        style: TextStyle(
+                            fontSize: 12.5, color: AppColors.textSecondary)),
                   )
                 else
                   GlassCard(
-                    padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 16),
+                    padding:
+                        const EdgeInsets.symmetric(vertical: 6, horizontal: 16),
                     child: Column(
                       children: [
                         for (int i = 0; i < filtered.length; i++) ...[
@@ -251,7 +291,8 @@ class _HealthMetricsScreenState extends ConsumerState<HealthMetricsScreen> {
                                 children: [
                                   Expanded(
                                     child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                       children: [
                                         Row(
                                           children: [
@@ -260,7 +301,9 @@ class _HealthMetricsScreenState extends ConsumerState<HealthMetricsScreen> {
                                               style: TextStyle(
                                                 fontSize: 15.5,
                                                 fontWeight: FontWeight.w700,
-                                                color: isHighSugar ? AppColors.alertRed : null,
+                                                color: isHighSugar
+                                                    ? AppColors.alertRed
+                                                    : null,
                                               ),
                                             ),
                                             if (m.tag != null) ...[
@@ -281,13 +324,15 @@ class _HealthMetricsScreenState extends ConsumerState<HealthMetricsScreen> {
                                         Text(
                                           '${DateFormat('yyyy.MM.dd HH:mm').format(m.recordedAt)}${m.note != null ? ' · ${m.note}' : ''}',
                                           style: const TextStyle(
-                                              fontSize: 11.5, color: AppColors.textSecondary),
+                                              fontSize: 11.5,
+                                              color: AppColors.textSecondary),
                                         ),
                                       ],
                                     ),
                                   ),
                                   IconButton(
-                                    icon: const Icon(CupertinoIcons.trash, size: 17),
+                                    icon: const Icon(CupertinoIcons.trash,
+                                        size: 17),
                                     color: AppColors.textMuted,
                                     onPressed: () => ref
                                         .read(bumpAppProvider.notifier)
@@ -317,7 +362,8 @@ class _WeightLineChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final spots = [
-      for (int i = 0; i < metrics.length; i++) FlSpot(i.toDouble(), metrics[i].valuePrimary),
+      for (int i = 0; i < metrics.length; i++)
+        FlSpot(i.toDouble(), metrics[i].valuePrimary),
     ];
     final values = metrics.map((e) => e.valuePrimary);
     final minY = (values.reduce((a, b) => a < b ? a : b) - 1.5).floorToDouble();
@@ -337,20 +383,25 @@ class _WeightLineChart extends StatelessWidget {
         ),
         borderData: FlBorderData(show: false),
         titlesData: FlTitlesData(
-          topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          topTitles:
+              const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          rightTitles:
+              const AxisTitles(sideTitles: SideTitles(showTitles: false)),
           bottomTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
               interval: 1,
               getTitlesWidget: (v, _) {
                 final idx = v.toInt();
-                if (idx < 0 || idx >= metrics.length) return const SizedBox.shrink();
+                if (idx < 0 || idx >= metrics.length) {
+                  return const SizedBox.shrink();
+                }
                 return Padding(
                   padding: const EdgeInsets.only(top: 6),
                   child: Text(
                     DateFormat('MM.dd').format(metrics[idx].recordedAt),
-                    style: const TextStyle(fontSize: 10, color: AppColors.textSecondary),
+                    style: const TextStyle(
+                        fontSize: 10, color: AppColors.textSecondary),
                   ),
                 );
               },

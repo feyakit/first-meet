@@ -1,3 +1,4 @@
+import 'backup_panel.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -72,23 +73,34 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     });
   }
 
-  Future<void> _transfer({bool pull = false, bool undo = false}) async {
+  Future<void> _transfer(
+      {bool merge = false, bool pull = false, bool undo = false}) async {
     if (_syncing) return;
     if (pull || undo) {
       final ok = await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-                title: Text(undo ? '撤销上一次拉取？' : '替换本机记录？'),
-                content: Text(undo
-                    ? '恢复拉取前的本机记录，不修改云端。'
-                    : '云端孕期记录和图片将替换本机共享记录，不会自动合并。请先备份。再次编辑或上传前可以撤销。'),
+                title: Text(merge
+                    ? '合并两端记录？'
+                    : undo
+                        ? '撤销上一次拉取？'
+                        : '替换本机记录？'),
+                content: Text(merge
+                    ? '保留双方独立修改，冲突时停止。核对合并结果后请上传，伴侣才会收到。用药档案不共享。'
+                    : undo
+                        ? '恢复拉取前的本机记录，不修改云端。'
+                        : '云端孕期记录和图片将替换本机共享记录，不会自动合并。请先备份。再次编辑或上传前可以撤销。'),
                 actions: [
                   TextButton(
                       onPressed: () => Navigator.pop(context, false),
                       child: const Text('取消')),
                   FilledButton(
                       onPressed: () => Navigator.pop(context, true),
-                      child: Text(undo ? '恢复' : '确认拉取'))
+                      child: Text(merge
+                          ? '合并'
+                          : undo
+                              ? '恢复'
+                              : '确认拉取'))
                 ],
               ));
       if (ok != true || !mounted) return;
@@ -102,13 +114,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       message = await (undo
           ? app.undoPull()
           : pull
-              ? app.pullFromCloud()
+              ? app.pullFromCloud(merge: merge)
               : app.pushToCloud());
-      message ??= undo
-          ? '已恢复本机记录'
-          : pull
-              ? '已拉取家庭记录'
-              : '已上传家庭记录';
+      message ??= merge
+          ? '已在本机合并，核对后请上传'
+          : undo
+              ? '已恢复本机记录'
+              : pull
+                  ? '已拉取家庭记录'
+                  : '已上传家庭记录';
     } catch (_) {
       message = '无法保存，请检查本机可用空间';
     } finally {
@@ -146,6 +160,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            const BackupPanel(),
+                            const SizedBox(height: 18),
                             const SectionHeader(title: '身份与外观'),
                             const SizedBox(height: 8),
                             GlassCard(
@@ -280,7 +296,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   const Text(
-                                    '第一台设备先上传，再将同步码私下分享给伴侣。第二台设备填入相同配置后拉取。最多绑定两台设备。',
+                                    '第一台设备先上传，再将同步码私下分享给伴侣。第二台设备填入相同配置后拉取。最多绑定两台设备。用药数据仅保存在本机及加密备份。',
                                     style: TextStyle(fontSize: 13, height: 1.6),
                                   ),
                                   const SizedBox(height: 12),
@@ -342,6 +358,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                               CupertinoIcons.cloud_upload),
                                           label: const Text('上传同步'))),
                                   const SizedBox(height: 8),
+                                  if (ref
+                                      .read(bumpAppProvider.notifier)
+                                      .canMerge)
+                                    OutlinedButton.icon(
+                                        onPressed: () =>
+                                            _transfer(pull: true, merge: true),
+                                        icon: const Icon(Icons.merge),
+                                        label: const Text('合并拉取')),
                                   SizedBox(
                                       width: double.infinity,
                                       child: OutlinedButton.icon(
@@ -361,7 +385,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               ),
                             ),
                             const SizedBox(height: 18),
-                            const SectionHeader(title: '数据备份'),
+                            const SectionHeader(title: '纯文字副本'),
                             const SizedBox(height: 8),
                             GlassCard(
                               child: SizedBox(

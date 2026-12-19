@@ -4,84 +4,34 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import 'motion_widgets.dart';
 
-/// Dawn Chapter 画布：暖米色纸底 + 仅位于 Hero 上方的三团柔和晨光晕（桃 / 雾蓝 / 薄荷）
 class AmbientMeshBackground extends StatelessWidget {
   final Widget child;
   final bool showHaze;
-  const AmbientMeshBackground({
-    super.key,
-    required this.child,
-    this.showHaze = true,
-  });
-
+  const AmbientMeshBackground(
+      {super.key, required this.child, this.showHaze = true});
   @override
-  Widget build(BuildContext context) {
-    final isDark = context.isDarkMode;
-    return Stack(
-      children: [
-        Container(color: context.inkCanvas),
-        if (showHaze) ...[
-          Positioned(
-            top: -110,
-            left: -90,
-            child: _HazeDisc(
-              size: 360,
-              color: isDark
-                  ? AppColors.darkHazePeach.withAlpha(140)
-                  : AppColors.orbRose.withAlpha(165),
-            ),
-          ),
-          Positioned(
-            top: 90,
-            left: -120,
-            child: _HazeDisc(
-              size: 340,
-              color: isDark
-                  ? AppColors.darkHazeMist.withAlpha(155)
-                  : AppColors.orbSky.withAlpha(190),
-            ),
-          ),
-          Positioned(
-            top: -40,
-            right: -110,
-            child: _HazeDisc(
-              size: 360,
-              color: isDark
-                  ? AppColors.darkHazeMint.withAlpha(135)
-                  : AppColors.orbPeach.withAlpha(185),
-            ),
-          ),
-        ],
-        child,
-      ],
-    );
-  }
+  Widget build(BuildContext context) => DecoratedBox(
+      decoration: BoxDecoration(
+          gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              stops: const [
+            0,
+            .45,
+            1
+          ],
+              colors: [
+            showHaze
+                ? (context.isDarkMode
+                    ? const Color(0xff103440)
+                    : const Color(0xffe2f4f0))
+                : context.inkCanvas,
+            context.inkCanvas,
+            context.inkCanvas
+          ])),
+      child: SizedBox.expand(child: child));
 }
 
-class _HazeDisc extends StatelessWidget {
-  final double size;
-  final Color color;
-  const _HazeDisc({required this.size, required this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: RadialGradient(
-            colors: [color, color.withAlpha(0)],
-            stops: const [0.0, 1.0],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Dawn Chapter 奶油纸卡（#FFFDFA + 温暖褐色微阴影，无廉价灰边与过度毛玻璃）
 class GlassCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -95,7 +45,7 @@ class GlassCard extends StatelessWidget {
     this.padding = const EdgeInsets.all(18),
     this.onTap,
     this.tint,
-    this.radius = 26,
+    this.radius = 21,
   });
 
   @override
@@ -115,7 +65,7 @@ class GlassCard extends StatelessWidget {
         boxShadow: [
           BoxShadow(
             color: (isDark ? Colors.black : AppColors.warmShadow)
-                .withAlpha(isDark ? 95 : 16),
+                .withAlpha(isDark ? 35 : 10),
             blurRadius: 18,
             offset: const Offset(0, 6),
           ),
@@ -129,7 +79,6 @@ class GlassCard extends StatelessWidget {
   }
 }
 
-/// 兼容旧命名
 class BumpCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -143,7 +92,7 @@ class BumpCard extends StatelessWidget {
     this.padding = const EdgeInsets.all(18),
     this.onTap,
     this.color,
-    this.radius = 26,
+    this.radius = 21,
   });
 
   @override
@@ -156,7 +105,6 @@ class BumpCard extends StatelessWidget {
       );
 }
 
-/// Dawn Chapter 墨黑主操作胶囊按钮（每个视觉区最多一个主操作）
 class InkPillButton extends StatelessWidget {
   final String label;
   final IconData? icon;
@@ -187,7 +135,8 @@ class InkPillButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(999),
           boxShadow: [
             BoxShadow(
-              color: AppColors.warmShadow.withAlpha(context.isDarkMode ? 0 : 28),
+              color:
+                  AppColors.warmShadow.withAlpha(context.isDarkMode ? 0 : 28),
               blurRadius: 14,
               offset: const Offset(0, 6),
             ),
@@ -225,7 +174,6 @@ class InkPillButton extends StatelessWidget {
   }
 }
 
-/// 52pt 奶油圆钮（用于返回 / 设置 / 添加 / 分享）
 class CreamCircleButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback? onTap;
@@ -273,142 +221,6 @@ class CreamCircleButton extends StatelessWidget {
   }
 }
 
-/// Dawn Chapter 招牌「孕周刻度尺」（精细 1pt 刻度 + 桃色已过 + 炽橙当前游标）
-class WeekRuler extends StatelessWidget {
-  final int currentWeek;
-  final int totalWeeks;
-  final String leftLabel;
-  final String rightLabel;
-  final int tickCount;
-
-  const WeekRuler({
-    super.key,
-    required this.currentWeek,
-    this.totalWeeks = 40,
-    required this.leftLabel,
-    required this.rightLabel,
-    this.tickCount = 48,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final fraction = (currentWeek / totalWeeks).clamp(0.0, 1.0);
-    final isDark = context.isDarkMode;
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        TweenAnimationBuilder<double>(
-          tween: Tween(begin: 0, end: fraction),
-          duration: const Duration(milliseconds: 520),
-          curve: Curves.easeOutCubic,
-          builder: (_, val, __) => SizedBox(
-            width: double.infinity,
-            height: 34,
-            child: CustomPaint(
-              painter: _TickRulerPainter(
-                progress: val,
-                tickCount: tickCount,
-                readColor: isDark ? AppColors.darkTickRead : AppColors.tickRead,
-                unreadColor: isDark ? AppColors.darkTick : AppColors.tick,
-                emberColor: AppColors.ember,
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 6),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Flexible(
-              child: Text(
-                leftLabel,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: context.inkPrimary,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Flexible(
-              child: Text(
-                rightLabel,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.right,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  color: context.inkSecondary,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _TickRulerPainter extends CustomPainter {
-  final double progress;
-  final int tickCount;
-  final Color readColor;
-  final Color unreadColor;
-  final Color emberColor;
-
-  _TickRulerPainter({
-    required this.progress,
-    required this.tickCount,
-    required this.readColor,
-    required this.unreadColor,
-    required this.emberColor,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final baseY = size.height - 2;
-    final activeX = size.width * progress;
-
-    for (var i = 0; i <= tickCount; i++) {
-      final x = size.width * (i / tickCount);
-      final isMajor = i % 6 == 0;
-      final h = isMajor ? 20.0 : 12.0;
-      final isRead = x <= activeX;
-      final paint = Paint()
-        ..color = isRead
-            ? readColor.withAlpha(isMajor ? 245 : 195)
-            : unreadColor.withAlpha(isMajor ? 225 : 175)
-        ..strokeWidth = isMajor ? 1.2 : 1.0
-        ..strokeCap = StrokeCap.round;
-      canvas.drawLine(Offset(x, baseY), Offset(x, baseY - h), paint);
-    }
-
-    // Current position ember line + downward caret triangle
-    final linePaint = Paint()
-      ..color = emberColor
-      ..strokeWidth = 1.8
-      ..strokeCap = StrokeCap.round;
-    canvas.drawLine(Offset(activeX, baseY), Offset(activeX, baseY - 24), linePaint);
-
-    final caret = Path()
-      ..moveTo(activeX - 5.5, baseY - 31)
-      ..lineTo(activeX + 5.5, baseY - 31)
-      ..lineTo(activeX, baseY - 24)
-      ..close();
-    canvas.drawPath(caret, Paint()..color = emberColor);
-  }
-
-  @override
-  bool shouldRepaint(covariant _TickRulerPainter old) =>
-      old.progress != progress || old.readColor != readColor;
-}
-
-/// Dawn Chapter 招牌「发光章节封面」（替代通用渐变方块，带书脊阴影与半日/月相几何插画）
 class DawnCoverArt extends StatelessWidget {
   final int week;
   final String subtitle;
@@ -587,66 +399,6 @@ class _CoverMotifPainter extends CustomPainter {
   bool shouldRepaint(covariant _CoverMotifPainter old) => old.accent != accent;
 }
 
-/// 底部栏右侧的「珍珠 AI 星球球体」（直达 AI 助手）
-class PearlAiOrb extends StatelessWidget {
-  final VoidCallback onTap;
-  final double size;
-
-  const PearlAiOrb({super.key, required this.onTap, this.size = 56});
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = context.isDarkMode;
-    return SpringTap(
-      onTap: onTap,
-      scaleDown: 0.92,
-      child: Container(
-        width: size,
-        height: size,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: RadialGradient(
-            center: const Alignment(-0.3, -0.35),
-            radius: 0.95,
-            colors: isDark
-                ? const [
-                    Color(0xFF4C3C32),
-                    Color(0xFF2E333C),
-                    Color(0xFF25322C),
-                  ]
-                : const [
-                    Color(0xFFFFFFFF),
-                    Color(0xFFF6D7C2),
-                    Color(0xFFDCE6EE),
-                    Color(0xFFD9EBE1),
-                  ],
-          ),
-          border: Border.all(
-            color: isDark
-                ? Colors.white.withAlpha(45)
-                : Colors.white.withAlpha(240),
-            width: 1.2,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.orbRose.withAlpha(isDark ? 45 : 140),
-              blurRadius: 16,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: Icon(
-          CupertinoIcons.sparkles,
-          size: size * 0.36,
-          color: isDark ? AppColors.darkTextPrimary : AppColors.inkPill,
-        ),
-      ),
-    );
-  }
-}
-
-/// Dawn Chapter 衬线小标题（常规字重，右侧淡灰附注）
 class SectionHeader extends StatelessWidget {
   final String title;
   final String? actionLabel;
@@ -726,7 +478,6 @@ class StatusPill extends StatelessWidget {
   }
 }
 
-/// Dawn Chapter 分段切换条（暖灰轨道 + 墨黑胶囊滑块）
 class SoftSegmentedSwitch<T> extends StatelessWidget {
   final List<(T, String)> items;
   final T selected;
@@ -741,43 +492,48 @@ class SoftSegmentedSwitch<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final index =
+        items.indexWhere((e) => e.$1 == selected).clamp(0, items.length - 1);
     return Container(
-      padding: const EdgeInsets.all(3.5),
-      decoration: BoxDecoration(
-        color: context.inkChip,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Row(
-        children: items.map((item) {
-          final isActive = item.$1 == selected;
-          return Expanded(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => onChanged(item.$1),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                curve: Curves.easeOutCubic,
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: isActive ? context.inkPillBg : Colors.transparent,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  item.$2,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
-                    color: isActive ? context.inkPillFg : context.inkSecondary,
-                  ),
-                ),
-              ),
-            ),
-          );
-        }).toList(),
-      ),
-    );
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+            color: context.inkChip, borderRadius: BorderRadius.circular(17)),
+        child: Stack(children: [
+          Positioned.fill(
+              child: AnimatedAlign(
+                  duration: motion(context, 290),
+                  curve: Curves.easeOutCubic,
+                  alignment: Alignment(
+                      items.length < 2 ? 0 : 2 * index / (items.length - 1) - 1,
+                      0),
+                  child: FractionallySizedBox(
+                      widthFactor: 1 / items.length,
+                      heightFactor: 1,
+                      child: DecoratedBox(
+                          decoration: BoxDecoration(
+                              color: context.inkPillBg,
+                              borderRadius: BorderRadius.circular(14)))))),
+          Row(children: [
+            for (final item in items)
+              Expanded(
+                  child: Semantics(
+                      selected: item.$1 == selected,
+                      button: true,
+                      child: SpringTap(
+                          onTap: () => onChanged(item.$1),
+                          child: SizedBox(
+                              height: 42,
+                              child: Center(
+                                  child: Text(item.$2,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                          color: item.$1 == selected
+                                              ? context.inkPillFg
+                                              : context.inkSecondary)))))))
+          ])
+        ]));
   }
 }

@@ -23,8 +23,21 @@ Future<String> _reportJpeg(String path) => Isolate.run(() {
     });
 
 class AiService {
+  static bool allowed(String base) {
+    final u = Uri.tryParse(base);
+    return u != null &&
+        u.host.isNotEmpty &&
+        u.userInfo.isEmpty &&
+        !u.hasQuery &&
+        !u.hasFragment &&
+        (u.scheme == 'https' ||
+            (u.scheme == 'http' &&
+                ['localhost', '127.0.0.1', '::1'].contains(u.host)));
+  }
+
   final Dio _dio = Dio(
     BaseOptions(
+      followRedirects: false,
       connectTimeout: const Duration(seconds: 25),
       receiveTimeout: const Duration(seconds: 60),
     ),
@@ -39,10 +52,11 @@ class AiService {
     required String question,
   }) async {
     if (config.aiApiKey.trim().isEmpty) {
-      return '尚未配置 AI API Key。请前往「清单 → 右上角设置 → AI 接口配置」填入兼容 OpenAI 格式的 Base URL、API Key 与模型名称（支持 OpenAI、Gemini、DeepSeek、通义千问等）。';
+      return '尚未配置 AI API Key。请前往「我的 → 设置 → AI 接口配置」填入兼容 OpenAI 格式的 Base URL、API Key 与模型名称（支持 OpenAI、Gemini、DeepSeek、通义千问等）。';
     }
 
     final baseUrl = config.aiBaseUrl.trim().replaceAll(RegExp(r'/+$'), '');
+    if (!allowed(baseUrl)) return '请使用有效的 HTTPS 接口地址';
     final systemPrompt = '''
 你是一位温柔、严谨、科学的孕期陪伴助手。
 当前用户信息：
@@ -58,7 +72,7 @@ class AiService {
 
     final messages = <Map<String, dynamic>>[
       {'role': 'system', 'content': systemPrompt},
-      ...history.take(8).map((m) => {
+      ...history.skip(history.length > 8 ? history.length - 8 : 0).map((m) => {
             'role': m.isUser ? 'user' : 'assistant',
             'content': m.text,
           }),
@@ -96,7 +110,7 @@ class AiService {
     required String imagePath,
   }) async {
     if (config.aiApiKey.trim().isEmpty) {
-      return '请先在「清单 → 右上角设置 → AI 接口配置」中填写支持多模态识图的 API Key（如 gpt-4o-mini / gemini-2.5-flash），即可自动拍照解读产检报告。';
+      return '请先在「我的 → 设置 → AI 接口配置」中填写支持多模态识图的 API Key（如 gpt-4o-mini / gemini-2.5-flash），即可自动拍照解读产检报告。';
     }
 
     final file = File(imagePath);
@@ -111,6 +125,7 @@ class AiService {
       return '无法处理报告图片，请选择有效的 JPEG 或 PNG 图片。';
     }
     final baseUrl = config.aiBaseUrl.trim().replaceAll(RegExp(r'/+$'), '');
+    if (!allowed(baseUrl)) return '请使用有效的 HTTPS 接口地址';
 
     final prompt = '''
 请帮我解读这张「$checkupTitle」产检报告单（当前孕 ${config.currentWeek} 周+${config.currentDayRemainder} 天）。

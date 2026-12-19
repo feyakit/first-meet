@@ -70,7 +70,7 @@ class FamilySyncService {
       throw const SyncFailure('设备登录失败，请检查匿名登录设置和设备授权');
     } on PostgrestException catch (e) {
       throw SyncFailure(switch (e.message) {
-        'conflict' => '伴侣已更新云端，上传已停止。请先备份本机记录，再拉取核对。',
+        'conflict' => '伴侣已更新云端，上传已停止。请先备份本机记录，再选择合并拉取并核对。',
         'full' => '家庭已有两台设备，请先在 Supabase 解除旧设备绑定',
         _ => '同步失败，请检查数据库是否已升级至新版',
       });

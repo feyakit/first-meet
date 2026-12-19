@@ -17,3 +17,5 @@ coverage/
 
 # local DB regression dependencies
 supabase/node_modules/
+
+android/.kotlin/

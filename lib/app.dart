@@ -1,4 +1,6 @@
-import 'dart:ui';
+import 'features/medicine/medicine_screen.dart';
+import 'features/medicine/reminders.dart';
+import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -7,7 +9,7 @@ import 'package:go_router/go_router.dart';
 import 'core/services/app_state.dart';
 import 'core/services/app_update_service.dart';
 import 'core/theme/app_theme.dart';
-import 'core/widgets/bump_card.dart';
+import 'core/widgets/motion_widgets.dart';
 import 'core/widgets/update_dialog.dart';
 import 'features/ai_assistant/ai_assistant_screen.dart';
 import 'features/checklist/checklist_and_diary_screen.dart';
@@ -32,12 +34,13 @@ CustomTransitionPage<void> _smoothPage(GoRouterState state, Widget child) {
     transitionDuration: const Duration(milliseconds: 260),
     reverseTransitionDuration: const Duration(milliseconds: 220),
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
-      final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
+      if (MediaQuery.disableAnimationsOf(context)) return child;
+      final curved = animation.drive(CurveTween(curve: Curves.easeOutCubic));
       return FadeTransition(
         opacity: curved,
         child: SlideTransition(
           position: Tween<Offset>(
-            begin: const Offset(0.06, 0),
+            begin: const Offset(0, .05),
             end: Offset.zero,
           ).animate(curved),
           child: child,
@@ -56,6 +59,39 @@ class XiaoManApp extends ConsumerStatefulWidget {
 
 class _XiaoManAppState extends ConsumerState<XiaoManApp> {
   GoRouter? _router;
+  late final AppLifecycleListener lifecycle;
+  Timer? midnight;
+  @override
+  void initState() {
+    super.initState();
+    lifecycle = AppLifecycleListener(onResume: _refresh);
+    Reminders.open.addListener(_openMedicine);
+    _refresh();
+  }
+
+  void _openMedicine() {
+    final router = _router;
+    if (!mounted ||
+        router == null ||
+        !ref.read(bumpAppProvider).config.isInitialized) {
+      return;
+    }
+    if (router.routeInformationProvider.value.uri.path != '/medicine') {
+      router.push('/medicine');
+    }
+  }
+
+  void _refresh() {
+    midnight?.cancel();
+    final now = DateTime.now();
+    midnight = Timer(
+        DateTime(now.year, now.month, now.day + 1).difference(now), _refresh);
+    ref.read(bumpAppProvider.notifier).refreshDay();
+    final snapshot = ref.read(bumpAppProvider);
+    if (snapshot.loaded && snapshot.medicine.plans.isNotEmpty) {
+      Reminders.sync(snapshot.medicine);
+    }
+  }
 
   GoRouter _ensureRouter(bool isInitialized) {
     return _router ??= GoRouter(
@@ -126,8 +162,8 @@ class _XiaoManAppState extends ConsumerState<XiaoManApp> {
         ),
         GoRoute(
           path: '/tools/metrics',
-          pageBuilder: (_, state) =>
-              _smoothPage(state, const HealthMetricsScreen()),
+          pageBuilder: (_, state) => _smoothPage(state,
+              HealthMetricsScreen(add: state.uri.queryParameters['add'])),
         ),
         GoRoute(
           path: '/checkups/:id',
@@ -143,6 +179,10 @@ class _XiaoManAppState extends ConsumerState<XiaoManApp> {
           pageBuilder: (_, state) =>
               _smoothPage(state, const AiAssistantScreen()),
         ),
+        GoRoute(
+            path: '/medicine',
+            pageBuilder: (_, state) =>
+                _smoothPage(state, const MedicineScreen())),
         GoRoute(
           path: '/food-guide',
           pageBuilder: (_, state) =>
@@ -168,6 +208,9 @@ class _XiaoManAppState extends ConsumerState<XiaoManApp> {
 
   @override
   void dispose() {
+    Reminders.open.removeListener(_openMedicine);
+    midnight?.cancel();
+    lifecycle.dispose();
     _router?.dispose();
     super.dispose();
   }
@@ -180,6 +223,38 @@ class _XiaoManAppState extends ConsumerState<XiaoManApp> {
     final darkMode =
         ref.watch(bumpAppProvider.select((s) => s.config.darkMode));
 
+    final failed = ref.watch(bumpAppProvider.select((s) => s.saveFailed));
+    if (ref.watch(bumpAppProvider.select((s) => s.loadFailed))) {
+      return MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light(),
+          home: Scaffold(
+              body: SafeArea(
+                  child: Center(
+                      child: Padding(
+                          padding: const EdgeInsets.all(32),
+                          child:
+                              Column(mainAxisSize: MainAxisSize.min, children: [
+                            const Icon(Icons.lock_outline_rounded, size: 42),
+                            const SizedBox(height: 20),
+                            const Text('暂时无法读取档案',
+                                style: TextStyle(
+                                    fontWeight: FontWeight.bold, fontSize: 21)),
+                            const SizedBox(height: 10),
+                            const Text(
+                                '原记录已保留。请先解锁设备并检查剩余空间，再重新载入。恢复上一版会退回最近一次保存前的状态。'),
+                            const SizedBox(height: 20),
+                            FilledButton(
+                                onPressed: () =>
+                                    ref.read(bumpAppProvider.notifier).load(),
+                                child: const Text('重新载入')),
+                            TextButton(
+                                onPressed: () => ref
+                                    .read(bumpAppProvider.notifier)
+                                    .load(previous: true),
+                                child: const Text('尝试恢复上一版')),
+                          ]))))));
+    }
     if (!loaded) {
       return MaterialApp(
         debugShowCheckedModeBanner: false,
@@ -190,10 +265,17 @@ class _XiaoManAppState extends ConsumerState<XiaoManApp> {
       );
     }
 
+    final first = _router == null;
     final router = _ensureRouter(isInitialized);
+    if (first && isInitialized) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) Reminders.sync(ref.read(bumpAppProvider).medicine);
+      });
+    }
 
     return MaterialApp.router(
       title: '小满孕记',
+      locale: const Locale('zh', 'CN'),
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
@@ -212,7 +294,30 @@ class _XiaoManAppState extends ConsumerState<XiaoManApp> {
         final clamped = media.textScaler.scale(1.0).clamp(0.85, 1.0);
         return MediaQuery(
           data: media.copyWith(textScaler: TextScaler.linear(clamped)),
-          child: child ?? const SizedBox.shrink(),
+          child: Column(children: [
+            if (failed)
+              Material(
+                  color: AppColors.alertSoft,
+                  child: SafeArea(
+                      bottom: false,
+                      child: Row(children: [
+                        const Expanded(
+                            child: Text('  未保存，请检查存储空间',
+                                style:
+                                    TextStyle(color: AppColors.textPrimary))),
+                        TextButton(
+                            onPressed: () async {
+                              try {
+                                await ref
+                                    .read(bumpAppProvider.notifier)
+                                    .retrySave();
+                              } catch (_) {}
+                            },
+                            child: const Text('重试',
+                                style: TextStyle(color: AppColors.alertRed)))
+                      ]))),
+            Expanded(child: child ?? const SizedBox.shrink())
+          ]),
         );
       },
       routerConfig: router,
@@ -258,132 +363,92 @@ class _MainScaffoldState extends State<_MainScaffold> {
   @override
   Widget build(BuildContext context) {
     final navigationShell = widget.navigationShell;
-    final isDark = context.isDarkMode;
-    final canvas = context.inkCanvas;
-
+    final index = navigationShell.currentIndex;
     return Scaffold(
-      extendBody: true,
-      body: navigationShell,
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              canvas.withAlpha(0),
-              canvas.withAlpha(225),
-              canvas,
-            ],
-            stops: const [0.0, 0.52, 1.0],
-          ),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-            child: Row(
-              children: [
-                Expanded(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(999),
-                    child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-                      child: Container(
-                        height: 60,
-                        padding: const EdgeInsets.all(5),
-                        decoration: BoxDecoration(
-                          color: context.inkCard.withAlpha(isDark ? 235 : 242),
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(
-                            color: isDark
-                                ? AppColors.darkBorder
-                                : Colors.white.withAlpha(245),
-                            width: 1.0,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: (isDark ? Colors.black : AppColors.warmShadow)
-                                  .withAlpha(isDark ? 120 : 28),
-                              blurRadius: 20,
-                              offset: const Offset(0, 6),
-                            ),
-                          ],
-                        ),
-                        child: Row(
-                          children: List.generate(_tabs.length, (idx) {
-                            final selected = navigationShell.currentIndex == idx;
-                            final tab = _tabs[idx];
-                            return Expanded(
-                              child: Semantics(
-                                selected: selected,
-                                button: true,
-                                child: GestureDetector(
-                                  behavior: HitTestBehavior.opaque,
-                                  onTap: () => navigationShell.goBranch(
-                                    idx,
-                                    initialLocation:
-                                        idx == navigationShell.currentIndex,
-                                  ),
-                                  child: AnimatedContainer(
-                                    duration: const Duration(milliseconds: 220),
-                                    curve: Curves.easeOutCubic,
-                                    height: double.infinity,
-                                    alignment: Alignment.center,
-                                    decoration: BoxDecoration(
-                                      color: selected
-                                          ? context.inkPillBg
-                                          : Colors.transparent,
-                                      borderRadius: BorderRadius.circular(999),
-                                    ),
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        Icon(
-                                          selected ? tab.$2 : tab.$1,
-                                          size: 19,
-                                          color: selected
-                                              ? context.inkPillFg
-                                              : context.inkSecondary,
-                                        ),
-                                        const SizedBox(height: 1.5),
-                                        Text(
-                                          tab.$3,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            fontSize: 10.5,
-                                            fontWeight: selected
-                                                ? FontWeight.w600
-                                                : FontWeight.w500,
-                                            color: selected
-                                                ? context.inkPillFg
-                                                : context.inkSecondary,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            );
-                          }),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                PearlAiOrb(
-                  size: 56,
-                  onTap: () => context.push('/ai-assistant'),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
+        body: navigationShell,
+        bottomNavigationBar: DecoratedBox(
+            decoration: BoxDecoration(
+                color: context.inkCard,
+                border: Border(top: BorderSide(color: context.inkHairline))),
+            child: SafeArea(
+                top: false,
+                child: SizedBox(
+                    height: 74,
+                    child: Row(children: [
+                      for (int i = 0; i < 5; i++)
+                        if (i == 2)
+                          Expanded(
+                              child: Center(
+                                  child: Semantics(
+                                      button: true,
+                                      label: 'AI 孕期助手',
+                                      child: SpringTap(
+                                          onTap: () =>
+                                              context.push('/ai-assistant'),
+                                          child: Container(
+                                              height: 51,
+                                              width: 51,
+                                              decoration: BoxDecoration(
+                                                  gradient:
+                                                      const LinearGradient(
+                                                          colors: [
+                                                        Color(0xff29a798),
+                                                        Color(0xff075c64)
+                                                      ],
+                                                          begin:
+                                                              Alignment.topLeft,
+                                                          end: Alignment
+                                                              .bottomRight),
+                                                  shape: BoxShape.circle,
+                                                  boxShadow: [
+                                                    BoxShadow(
+                                                        color: AppColors
+                                                            .sageGreen
+                                                            .withAlpha(60),
+                                                        offset:
+                                                            const Offset(0, 5),
+                                                        blurRadius: 12)
+                                                  ]),
+                                              child: const Icon(
+                                                  CupertinoIcons.sparkles,
+                                                  color: Colors.white,
+                                                  size: 25))))))
+                        else
+                          Expanded(child: _tab(i < 2 ? i : i - 1, index))
+                    ])))));
+  }
+
+  Widget _tab(int i, int index) {
+    final active = i == index;
+    final (icon, selected, label) = _tabs[i];
+    final color = active ? context.inkPillBg : context.inkSecondary;
+    return Semantics(
+        selected: active,
+        button: true,
+        child: SpringTap(
+            onTap: () => widget.navigationShell.goBranch(i),
+            child:
+                Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              AnimatedContainer(
+                  duration: motion(context, 240),
+                  curve: Curves.easeOutCubic,
+                  width: active ? 54 : 34,
+                  height: 31,
+                  decoration: BoxDecoration(
+                      color: active ? context.inkChip : Colors.transparent,
+                      borderRadius: BorderRadius.circular(16)),
+                  child: AnimatedScale(
+                      duration: motion(context, 240),
+                      scale: active ? 1.05 : 1,
+                      curve: Curves.easeOutBack,
+                      child: Icon(active ? selected : icon,
+                          size: 21, color: color))),
+              const SizedBox(height: 3),
+              Text(label,
+                  style: TextStyle(
+                      fontSize: 12,
+                      color: color,
+                      fontWeight: active ? FontWeight.w700 : FontWeight.w500))
+            ])));
   }
 }

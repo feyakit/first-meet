@@ -1,3 +1,5 @@
+import 'package:xiaoman_bump/core/services/app_state.dart';
+import 'memory_store.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,8 +14,9 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(
-        const ProviderScope(child: MaterialApp(home: SettingsScreen())));
+    await tester.pumpWidget(ProviderScope(
+        overrides: [storeProvider.overrideWithValue(MemoryStore())],
+        child: const MaterialApp(home: SettingsScreen())));
     await tester.pumpAndSettle();
     final pull = find.text('拉取数据');
     await tester.ensureVisible(pull);

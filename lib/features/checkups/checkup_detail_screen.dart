@@ -18,7 +18,8 @@ class CheckupDetailScreen extends ConsumerStatefulWidget {
   const CheckupDetailScreen({super.key, required this.checkupId});
 
   @override
-  ConsumerState<CheckupDetailScreen> createState() => _CheckupDetailScreenState();
+  ConsumerState<CheckupDetailScreen> createState() =>
+      _CheckupDetailScreenState();
 }
 
 class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
@@ -71,7 +72,9 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
           0.1623 * flCm;
     }
     final grams = math.pow(10, log10Efw).toDouble();
-    if (grams.isNaN || grams.isInfinite || grams < 50 || grams > 7000) return null;
+    if (grams.isNaN || grams.isInfinite || grams < 50 || grams > 7000) {
+      return null;
+    }
     return grams;
   }
 
@@ -110,16 +113,40 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
       );
       return;
     }
-    setState(() => _analyzing = true);
     final config = ref.read(bumpAppProvider).config;
+    final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+                title: const Text('发送最后一张报告？'),
+                content: Text(
+                    '将向 ${Uri.tryParse(config.aiBaseUrl)?.host ?? ''} 发送压缩后的最后一张图片、孕周和项目名称。请先遮挡姓名、证件号码及条码。AI 解读可能出错，请以医生意见为准。'),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text('取消')),
+                  FilledButton(
+                      onPressed: () => Navigator.pop(ctx, true),
+                      child: const Text('同意并发送'))
+                ]));
+    if (!mounted || ok != true) return;
+    setState(() => _analyzing = true);
     final result = await _aiService.analyzeCheckupReport(
       config: config,
       checkupTitle: item.title,
       imagePath: item.reportImagePaths.last,
     );
-    await ref.read(bumpAppProvider.notifier).updateCheckup(
-          item.copyWith(aiAnalysis: result),
-        );
+    if (!mounted) return;
+    final latest = ref
+        .read(bumpAppProvider)
+        .checkups
+        .where((e) => e.id == item.id)
+        .firstOrNull;
+    if (latest != null &&
+        latest.reportImagePaths.lastOrNull == item.reportImagePaths.last) {
+      await ref
+          .read(bumpAppProvider.notifier)
+          .updateCheckup(latest.copyWith(aiAnalysis: result));
+    }
     if (mounted) setState(() => _analyzing = false);
   }
 
@@ -130,7 +157,9 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
         ? summary
         : '${_noteCtrl.text.trim()}\n$summary';
     _noteCtrl.text = combined;
-    await ref.read(bumpAppProvider.notifier).updateCheckup(item.copyWith(note: combined));
+    await ref
+        .read(bumpAppProvider.notifier)
+        .updateCheckup(item.copyWith(note: combined));
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('B 超估重结果已存入本次产检档案')),
@@ -196,8 +225,8 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
                         const SizedBox(height: 10),
                         Container(
                           width: double.infinity,
-                          padding:
-                              const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 11, vertical: 8),
                           decoration: BoxDecoration(
                             color: AppColors.wheatSoft.withAlpha(200),
                             borderRadius: BorderRadius.circular(11),
@@ -227,14 +256,16 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
                           final picked = await showDatePicker(
                             context: context,
                             initialDate: item.scheduledDate ?? DateTime.now(),
-                            firstDate:
-                                DateTime.now().subtract(const Duration(days: 300)),
-                            lastDate: DateTime.now().add(const Duration(days: 300)),
+                            firstDate: DateTime.now()
+                                .subtract(const Duration(days: 300)),
+                            lastDate:
+                                DateTime.now().add(const Duration(days: 300)),
                           );
                           if (picked != null) {
                             await ref
                                 .read(bumpAppProvider.notifier)
-                                .updateCheckup(item.copyWith(scheduledDate: picked));
+                                .updateCheckup(
+                                    item.copyWith(scheduledDate: picked));
                           }
                         },
                         child: StatusPill(
@@ -247,7 +278,6 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
                     ],
                   ),
                 ),
-
                 const SizedBox(height: 16),
                 const SectionHeader(title: 'B 超指标与胎儿估重（Hadlock 公式）'),
                 const SizedBox(height: 8),
@@ -257,7 +287,8 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
                     children: [
                       const Text(
                         '输入 B 超单数值（单位 mm），自动按医学 Hadlock 公式估算胎儿体重：',
-                        style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
+                        style: TextStyle(
+                            fontSize: 11.5, color: AppColors.textSecondary),
                       ),
                       const SizedBox(height: 10),
                       Row(
@@ -267,7 +298,8 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
                               controller: _bpdCtrl,
                               onChanged: (_) => setState(() {}),
                               keyboardType:
-                                  const TextInputType.numberWithOptions(decimal: true),
+                                  const TextInputType.numberWithOptions(
+                                      decimal: true),
                               decoration: const InputDecoration(
                                   labelText: 'BPD 双顶径(mm)', isDense: true),
                             ),
@@ -278,7 +310,8 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
                               controller: _hcCtrl,
                               onChanged: (_) => setState(() {}),
                               keyboardType:
-                                  const TextInputType.numberWithOptions(decimal: true),
+                                  const TextInputType.numberWithOptions(
+                                      decimal: true),
                               decoration: const InputDecoration(
                                   labelText: 'HC 头围(可选)', isDense: true),
                             ),
@@ -293,7 +326,8 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
                               controller: _acCtrl,
                               onChanged: (_) => setState(() {}),
                               keyboardType:
-                                  const TextInputType.numberWithOptions(decimal: true),
+                                  const TextInputType.numberWithOptions(
+                                      decimal: true),
                               decoration: const InputDecoration(
                                   labelText: 'AC 腹围(mm)', isDense: true),
                             ),
@@ -304,7 +338,8 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
                               controller: _flCtrl,
                               onChanged: (_) => setState(() {}),
                               keyboardType:
-                                  const TextInputType.numberWithOptions(decimal: true),
+                                  const TextInputType.numberWithOptions(
+                                      decimal: true),
                               decoration: const InputDecoration(
                                   labelText: 'FL 股骨长(mm)', isDense: true),
                             ),
@@ -345,7 +380,8 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
                                 ),
                               ),
                               TextButton(
-                                onPressed: () => _saveUltrasoundToNote(item, efw),
+                                onPressed: () =>
+                                    _saveUltrasoundToNote(item, efw),
                                 child: const Text('存入档案'),
                               ),
                             ],
@@ -355,7 +391,6 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
                     ],
                   ),
                 ),
-
                 const SizedBox(height: 16),
                 const SectionHeader(title: '报告存档与 AI 解读'),
                 const SizedBox(height: 8),
@@ -367,17 +402,21 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
                         children: [
                           Expanded(
                             child: OutlinedButton.icon(
-                              onPressed: () => _pickReport(item, ImageSource.camera),
+                              onPressed: () =>
+                                  _pickReport(item, ImageSource.camera),
                               icon: const Icon(CupertinoIcons.camera, size: 16),
-                              label: const Text('拍照上传', style: TextStyle(fontSize: 13)),
+                              label: const Text('拍照上传',
+                                  style: TextStyle(fontSize: 13)),
                             ),
                           ),
                           const SizedBox(width: 10),
                           Expanded(
                             child: OutlinedButton.icon(
-                              onPressed: () => _pickReport(item, ImageSource.gallery),
+                              onPressed: () =>
+                                  _pickReport(item, ImageSource.gallery),
                               icon: const Icon(CupertinoIcons.photo, size: 16),
-                              label: const Text('相册选择', style: TextStyle(fontSize: 13)),
+                              label: const Text('相册选择',
+                                  style: TextStyle(fontSize: 13)),
                             ),
                           ),
                         ],
@@ -389,7 +428,8 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
                           child: ListView.separated(
                             scrollDirection: Axis.horizontal,
                             itemCount: item.reportImagePaths.length,
-                            separatorBuilder: (_, __) => const SizedBox(width: 10),
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(width: 10),
                             itemBuilder: (_, idx) {
                               final path = item.reportImagePaths[idx];
                               final exists = File(path).existsSync();
@@ -397,7 +437,9 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
                                 borderRadius: BorderRadius.circular(14),
                                 child: exists
                                     ? Image.file(File(path),
-                                        width: 100, height: 100, fit: BoxFit.cover)
+                                        width: 100,
+                                        height: 100,
+                                        fit: BoxFit.cover)
                                     : Container(
                                         width: 100,
                                         height: 100,
@@ -415,7 +457,8 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
                       SizedBox(
                         width: double.infinity,
                         child: FilledButton.icon(
-                          onPressed: _analyzing ? null : () => _runAiAnalysis(item),
+                          onPressed:
+                              _analyzing ? null : () => _runAiAnalysis(item),
                           icon: _analyzing
                               ? const SizedBox(
                                   width: 16,
@@ -468,7 +511,8 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
                           onPressed: () async {
                             await ref
                                 .read(bumpAppProvider.notifier)
-                                .updateCheckup(item.copyWith(note: _noteCtrl.text.trim()));
+                                .updateCheckup(
+                                    item.copyWith(note: _noteCtrl.text.trim()));
                             if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(content: Text('产检笔记已保存')),
