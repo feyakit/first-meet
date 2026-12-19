@@ -403,8 +403,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         duration: const Duration(milliseconds: 200),
                         child: Text(
                           _guideTab == 0
-                              ? milestone.babyHighlight
-                              : milestone.momTip,
+                              ? milestone.babyNote
+                              : milestone.dadTip,
                           key: ValueKey('tip-$displayWeek-$_guideTab'),
                           style: AppType.serif(
                             15.5,
