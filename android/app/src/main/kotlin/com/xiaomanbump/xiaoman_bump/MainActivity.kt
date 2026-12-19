@@ -113,6 +113,26 @@ class MainActivity : FlutterActivity() {
                         }
                     }
 
+                    "dialPhone" -> {
+                        val phone = call.argument<String>("phone")?.trim() ?: ""
+                        if (phone.isEmpty()) {
+                            result.error("INVALID_PHONE", "Phone number is empty", null)
+                            return@setMethodCallHandler
+                        }
+                        try {
+                            val intent = Intent(
+                                Intent.ACTION_DIAL,
+                                Uri.parse("tel:${Uri.encode(phone)}")
+                            ).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            startActivity(intent)
+                            result.success(true)
+                        } catch (e: Exception) {
+                            result.error("DIAL_ERROR", e.message, null)
+                        }
+                    }
+
                     else -> result.notImplemented()
                 }
             }

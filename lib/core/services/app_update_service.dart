@@ -36,7 +36,7 @@ class AppUpdateService {
   static const String _repoOwner = 'feyakit';
   static const String _repoName = 'xiaoman-bump';
   static const String _fallbackVersion =
-      String.fromEnvironment('APP_VERSION', defaultValue: '2.2.0');
+      String.fromEnvironment('APP_VERSION', defaultValue: '2.4.0');
 
   static const MethodChannel _channel =
       MethodChannel('com.xiaomanbump.xiaoman_bump/updater');
@@ -211,5 +211,22 @@ class AppUpdateService {
       {'path': filePath},
     );
     return res ?? 'ok';
+  }
+
+  /// Opens the system dialer pre-filled with [phone] (no CALL_PHONE permission needed).
+  static Future<bool> dialPhone(String phone) async {
+    final trimmed = phone.trim();
+    if (trimmed.isEmpty || kIsWeb || !Platform.isAndroid) {
+      return false;
+    }
+    try {
+      final ok = await _channel.invokeMethod<bool>(
+        'dialPhone',
+        {'phone': trimmed},
+      );
+      return ok ?? false;
+    } catch (_) {
+      return false;
+    }
   }
 }

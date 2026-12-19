@@ -74,7 +74,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       return s.startTime.year == now.year &&
           s.startTime.month == now.month &&
           s.startTime.day == now.day;
-    }).length;
+    }).fold<int>(0, (sum, s) => sum + s.effectiveCount);
 
     final completedHabits = appState.todayHabits.values.where((v) => v).length;
     final totalHabits = appState.todayHabits.length;

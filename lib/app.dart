@@ -45,25 +45,19 @@ CustomTransitionPage<void> _smoothPage(GoRouterState state, Widget child) {
   );
 }
 
-class XiaoManApp extends ConsumerWidget {
+class XiaoManApp extends ConsumerStatefulWidget {
   const XiaoManApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final appState = ref.watch(bumpAppProvider);
+  ConsumerState<XiaoManApp> createState() => _XiaoManAppState();
+}
 
-    if (!appState.loaded) {
-      return MaterialApp(
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.light(),
-        home: const Scaffold(
-          body: Center(child: CircularProgressIndicator()),
-        ),
-      );
-    }
+class _XiaoManAppState extends ConsumerState<XiaoManApp> {
+  GoRouter? _router;
 
-    final router = GoRouter(
-      initialLocation: appState.config.isInitialized ? '/home' : '/onboarding',
+  GoRouter _ensureRouter(bool isInitialized) {
+    return _router ??= GoRouter(
+      initialLocation: isInitialized ? '/home' : '/onboarding',
       routes: [
         GoRoute(
           path: '/onboarding',
@@ -113,21 +107,25 @@ class XiaoManApp extends ConsumerWidget {
           pageBuilder: (_, state) => _smoothPage(
             state,
             ChecklistAndDiaryScreen(
-              initialTab: int.tryParse(state.uri.queryParameters['tab'] ?? '0') ?? 0,
+              initialTab:
+                  int.tryParse(state.uri.queryParameters['tab'] ?? '0') ?? 0,
             ),
           ),
         ),
         GoRoute(
           path: '/tools/kicks',
-          pageBuilder: (_, state) => _smoothPage(state, const KickCounterScreen()),
+          pageBuilder: (_, state) =>
+              _smoothPage(state, const KickCounterScreen()),
         ),
         GoRoute(
           path: '/tools/contractions',
-          pageBuilder: (_, state) => _smoothPage(state, const ContractionTimerScreen()),
+          pageBuilder: (_, state) =>
+              _smoothPage(state, const ContractionTimerScreen()),
         ),
         GoRoute(
           path: '/tools/metrics',
-          pageBuilder: (_, state) => _smoothPage(state, const HealthMetricsScreen()),
+          pageBuilder: (_, state) =>
+              _smoothPage(state, const HealthMetricsScreen()),
         ),
         GoRoute(
           path: '/checkups/:id',
@@ -140,15 +138,18 @@ class XiaoManApp extends ConsumerWidget {
         ),
         GoRoute(
           path: '/ai-assistant',
-          pageBuilder: (_, state) => _smoothPage(state, const AiAssistantScreen()),
+          pageBuilder: (_, state) =>
+              _smoothPage(state, const AiAssistantScreen()),
         ),
         GoRoute(
           path: '/food-guide',
-          pageBuilder: (_, state) => _smoothPage(state, const FoodGuideScreen()),
+          pageBuilder: (_, state) =>
+              _smoothPage(state, const FoodGuideScreen()),
         ),
         GoRoute(
           path: '/emergency-card',
-          pageBuilder: (_, state) => _smoothPage(state, const EmergencyCardScreen()),
+          pageBuilder: (_, state) =>
+              _smoothPage(state, const EmergencyCardScreen()),
         ),
         GoRoute(
           path: '/settings',
@@ -156,13 +157,40 @@ class XiaoManApp extends ConsumerWidget {
         ),
       ],
     );
+  }
+
+  @override
+  void dispose() {
+    _router?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final loaded = ref.watch(bumpAppProvider.select((s) => s.loaded));
+    final isInitialized =
+        ref.watch(bumpAppProvider.select((s) => s.config.isInitialized));
+    final darkMode =
+        ref.watch(bumpAppProvider.select((s) => s.config.darkMode));
+
+    if (!loaded) {
+      return MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.light(),
+        home: const Scaffold(
+          body: Center(child: CircularProgressIndicator()),
+        ),
+      );
+    }
+
+    final router = _ensureRouter(isInitialized);
 
     return MaterialApp.router(
       title: '小满孕记',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
-      themeMode: appState.config.darkMode ? ThemeMode.dark : ThemeMode.light,
+      themeMode: darkMode ? ThemeMode.dark : ThemeMode.light,
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,

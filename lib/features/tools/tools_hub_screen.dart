@@ -30,6 +30,8 @@ class _ToolsHubScreenState extends ConsumerState<ToolsHubScreen> {
     final sugarsAndBp =
         appState.healthMetrics.where((m) => m.metricType != 'weight').toList();
     final kicks = appState.kickSessions;
+    final totalEffectiveKicks =
+        kicks.fold<int>(0, (sum, s) => sum + s.effectiveCount);
     final contractions = appState.contractionLogs;
     final doneCheckups = appState.checkups.where((c) => c.isCompleted).length;
 
@@ -210,8 +212,8 @@ class _ToolsHubScreenState extends ConsumerState<ToolsHubScreen> {
                                     const SizedBox(width: 8),
                                     Expanded(
                                       child: _HeroKpiPill(
-                                        label: '累计胎动',
-                                        value: '${kicks.length} 次',
+                                        label: '有效胎动',
+                                        value: '$totalEffectiveKicks 次',
                                         selected: _section == 1,
                                         onTap: () =>
                                             setState(() => _section = 1),

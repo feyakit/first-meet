@@ -9,6 +9,7 @@ import '../../core/models/models.dart';
 import '../../core/services/app_state.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/bump_card.dart';
+import '../../core/widgets/motion_widgets.dart';
 
 class KickCounterScreen extends ConsumerStatefulWidget {
   const KickCounterScreen({super.key});
@@ -17,20 +18,50 @@ class KickCounterScreen extends ConsumerStatefulWidget {
   ConsumerState<KickCounterScreen> createState() => _KickCounterScreenState();
 }
 
-class _KickCounterScreenState extends ConsumerState<KickCounterScreen> {
+class _KickCounterScreenState extends ConsumerState<KickCounterScreen>
+    with WidgetsBindingObserver {
   static const int _sessionDurationSec = 3600;
   static const int _mergeWindowSec = 300;
 
   Timer? _timer;
   DateTime? _startTime;
+  DateTime? _segmentStart;
+  int _accumulatedActiveSec = 0;
   int _remainingSec = _sessionDurationSec;
   bool _isRunning = false;
   final List<DateTime> _taps = [];
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _isRunning) {
+      _syncRemaining();
+    }
+  }
+
+  void _syncRemaining() {
+    if (_segmentStart == null) return;
+    final elapsed =
+        _accumulatedActiveSec + DateTime.now().difference(_segmentStart!).inSeconds;
+    final nextRemaining = (_sessionDurationSec - elapsed).clamp(0, _sessionDurationSec);
+    if (nextRemaining <= 0) {
+      _timer?.cancel();
+      _finishAndSave();
+    } else if (mounted) {
+      setState(() => _remainingSec = nextRemaining);
+    }
   }
 
   int get _effectiveCount {
@@ -52,9 +83,12 @@ class _KickCounterScreenState extends ConsumerState<KickCounterScreen> {
     setState(() {
       if (_startTime == null) {
         _startTime = now;
+        _segmentStart = now;
+        _accumulatedActiveSec = 0;
         _isRunning = true;
         _startTimer();
       } else if (!_isRunning) {
+        _segmentStart = now;
         _isRunning = true;
         _startTimer();
       }
@@ -64,24 +98,24 @@ class _KickCounterScreenState extends ConsumerState<KickCounterScreen> {
 
   void _startTimer() {
     _timer?.cancel();
-    _timer = Timer.periodic(const Duration(seconds: 1), (t) {
-      if (_remainingSec <= 1) {
-        t.cancel();
-        _finishAndSave();
-      } else {
-        setState(() => _remainingSec--);
-      }
-    });
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) => _syncRemaining());
   }
 
   void _togglePause() {
     if (_startTime == null) return;
     setState(() {
-      _isRunning = !_isRunning;
       if (_isRunning) {
-        _startTimer();
-      } else {
+        if (_segmentStart != null) {
+          _accumulatedActiveSec +=
+              DateTime.now().difference(_segmentStart!).inSeconds;
+          _segmentStart = null;
+        }
+        _isRunning = false;
         _timer?.cancel();
+      } else {
+        _segmentStart = DateTime.now();
+        _isRunning = true;
+        _startTimer();
       }
     });
   }
@@ -113,6 +147,8 @@ class _KickCounterScreenState extends ConsumerState<KickCounterScreen> {
     _timer?.cancel();
     setState(() {
       _startTime = null;
+      _segmentStart = null;
+      _accumulatedActiveSec = 0;
       _remainingSec = _sessionDurationSec;
       _isRunning = false;
       _taps.clear();
@@ -161,8 +197,9 @@ class _KickCounterScreenState extends ConsumerState<KickCounterScreen> {
                         ),
                       ),
                       const SizedBox(height: 22),
-                      GestureDetector(
+                      SpringTap(
                         onTap: _recordTap,
+                        scaleDown: 0.94,
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 160),
                           width: 158,

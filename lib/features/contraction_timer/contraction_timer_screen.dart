@@ -9,6 +9,7 @@ import '../../core/models/models.dart';
 import '../../core/services/app_state.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/bump_card.dart';
+import '../../core/widgets/motion_widgets.dart';
 
 class ContractionTimerScreen extends ConsumerStatefulWidget {
   const ContractionTimerScreen({super.key});
@@ -17,15 +18,32 @@ class ContractionTimerScreen extends ConsumerStatefulWidget {
   ConsumerState<ContractionTimerScreen> createState() => _ContractionTimerScreenState();
 }
 
-class _ContractionTimerScreenState extends ConsumerState<ContractionTimerScreen> {
+class _ContractionTimerScreenState extends ConsumerState<ContractionTimerScreen>
+    with WidgetsBindingObserver {
   Timer? _timer;
   DateTime? _currentStart;
   int _elapsedSec = 0;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _currentStart != null) {
+      setState(() {
+        _elapsedSec = DateTime.now().difference(_currentStart!).inSeconds;
+      });
+    }
   }
 
   void _toggleContraction() async {
@@ -36,7 +54,11 @@ class _ContractionTimerScreenState extends ConsumerState<ContractionTimerScreen>
         _elapsedSec = 0;
       });
       _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-        setState(() => _elapsedSec++);
+        if (_currentStart != null && mounted) {
+          setState(() {
+            _elapsedSec = DateTime.now().difference(_currentStart!).inSeconds;
+          });
+        }
       });
     } else {
       _timer?.cancel();
@@ -94,6 +116,7 @@ class _ContractionTimerScreenState extends ConsumerState<ContractionTimerScreen>
     final logs = ref.watch(bumpAppProvider).contractionLogs;
     final active = _currentStart != null;
     final isRegular = _isRegularLaborPattern(logs);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       extendBodyBehindAppBar: true,
@@ -113,46 +136,103 @@ class _ContractionTimerScreenState extends ConsumerState<ContractionTimerScreen>
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
             child: Column(
               children: [
-                GlassCard(
-                  padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 20),
-                  radius: 26,
-                  child: Column(
-                    children: [
-                      Text(
-                        active ? '宫缩进行中' : '准备记录宫缩',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: active ? AppColors.alertRed : AppColors.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        _fmtSec(_elapsedSec),
-                        style: TextStyle(
-                          fontSize: 48,
-                          fontWeight: FontWeight.w300,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                          color: active ? AppColors.alertRed : AppColors.textPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: 18),
-                      SizedBox(
-                        width: double.infinity,
-                        child: FilledButton.icon(
-                          style: FilledButton.styleFrom(
-                            backgroundColor:
-                                active ? AppColors.alertRed : AppColors.primaryCoral,
+                FadeSlideIn(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(26),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 280),
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 20),
+                      decoration: BoxDecoration(
+                        gradient: active
+                            ? const LinearGradient(
+                                colors: [Color(0xFFF05E73), Color(0xFFFF8C76)],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              )
+                            : const LinearGradient(
+                                colors: [Color(0xFFE7A94E), Color(0xFFF28B82)],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: (active ? AppColors.alertRed : AppColors.wheatGold)
+                                .withAlpha(65),
+                            blurRadius: 24,
+                            offset: const Offset(0, 10),
                           ),
-                          onPressed: _toggleContraction,
-                          icon: Icon(
-                            active ? CupertinoIcons.stop_fill : CupertinoIcons.play_fill,
-                            size: 16,
-                          ),
-                          label: Text(active ? '宫缩结束' : '开始宫缩计时'),
-                        ),
+                        ],
                       ),
-                    ],
+                      child: Column(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withAlpha(48),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              active ? '宫缩进行中' : '准备记录宫缩',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            _fmtSec(_elapsedSec),
+                            style: const TextStyle(
+                              fontSize: 52,
+                              fontWeight: FontWeight.w300,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                              color: Colors.white,
+                              height: 1.05,
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                          SpringTap(
+                            onTap: _toggleContraction,
+                            child: Container(
+                              width: double.infinity,
+                              height: 48,
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    active
+                                        ? CupertinoIcons.stop_fill
+                                        : CupertinoIcons.play_fill,
+                                    size: 16,
+                                    color: active
+                                        ? AppColors.alertRed
+                                        : AppColors.wheatGold,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    active ? '宫缩结束' : '开始宫缩计时',
+                                    style: TextStyle(
+                                      fontSize: 14.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: active
+                                          ? AppColors.alertRed
+                                          : AppColors.wheatGold,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -178,7 +258,11 @@ class _ContractionTimerScreenState extends ConsumerState<ContractionTimerScreen>
                           style: TextStyle(
                             fontSize: 12,
                             height: 1.5,
-                            color: isRegular ? AppColors.alertRed : AppColors.textSecondary,
+                            color: isRegular
+                                ? AppColors.alertRed
+                                : (isDark
+                                    ? AppColors.darkTextSecondary
+                                    : AppColors.textSecondary),
                           ),
                         ),
                       ),
