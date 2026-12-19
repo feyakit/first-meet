@@ -46,8 +46,8 @@ class MemoryBookScreen extends ConsumerWidget {
             item.scheduledDate != null ? df.format(item.scheduledDate!) : '';
         buf.writeln(
             '- 孕 ${item.weekNumber} 周 · ${item.title}${dateStr.isNotEmpty ? '（$dateStr）' : ''}');
-        if (item.notes.trim().isNotEmpty) {
-          buf.writeln('  > ${item.notes.trim()}');
+        if (item.note != null && item.note!.trim().isNotEmpty) {
+          buf.writeln('  > ${item.note!.trim()}');
         }
       }
     }
