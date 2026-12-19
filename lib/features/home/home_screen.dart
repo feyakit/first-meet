@@ -503,13 +503,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             const SizedBox(height: 10),
                             Row(
                               children: [
-                                Text(
-                                  '50+ 种食物红绿灯',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    color: context.inkSecondary,
+                                Flexible(
+                                  child: Text(
+                                    '50+ 种食物红绿灯',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      color: context.inkSecondary,
+                                    ),
                                   ),
                                 ),
                               ],

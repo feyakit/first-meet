@@ -262,6 +262,58 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
                 const SizedBox(height: 12),
 
+                // 十月孕记 · 纪念册导出入口
+                GlassCard(
+                  onTap: () => context.push('/memory-book'),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  radius: 22,
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 36,
+                        height: 36,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: context.inkChip,
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                        child: Icon(CupertinoIcons.book_fill,
+                            size: 16, color: context.inkPrimary),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '生成十月孕记纪念册',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: context.inkPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 1),
+                            Text(
+                              '汇总孕周里程碑、产检足迹与温暖日记',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: context.inkSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Icon(CupertinoIcons.chevron_right,
+                          size: 14, color: context.inkMuted),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 12),
+
                 // 住院紧急联系卡
                 GlassCard(
                   onTap: () => context.push('/emergency-card'),
@@ -386,6 +438,18 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     ],
                   ),
                 ),
+                const SizedBox(height: 18),
+                Center(
+                  child: Text(
+                    '小满孕记仅作家庭日常记录与健康参考，不替代医院临床诊断。',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: context.inkMuted,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 84),
               ],
             ),
           ),

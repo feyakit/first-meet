@@ -19,6 +19,7 @@ import 'features/food_guide/food_guide_screen.dart';
 import 'features/health_metrics/health_metrics_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/kick_counter/kick_counter_screen.dart';
+import 'features/memory_book/memory_book_screen.dart';
 import 'features/onboarding/onboarding_screen.dart';
 import 'features/profile/profile_screen.dart';
 import 'features/settings/settings_screen.dart';
@@ -151,6 +152,11 @@ class _XiaoManAppState extends ConsumerState<XiaoManApp> {
           path: '/emergency-card',
           pageBuilder: (_, state) =>
               _smoothPage(state, const EmergencyCardScreen()),
+        ),
+        GoRoute(
+          path: '/memory-book',
+          pageBuilder: (_, state) =>
+              _smoothPage(state, const MemoryBookScreen()),
         ),
         GoRoute(
           path: '/settings',
