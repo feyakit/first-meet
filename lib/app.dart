@@ -317,7 +317,6 @@ class _MainScaffoldState extends State<_MainScaffold> {
                               child: Semantics(
                                 selected: selected,
                                 button: true,
-                                label: tab.$3,
                                 child: GestureDetector(
                                   behavior: HitTestBehavior.opaque,
                                   onTap: () => navigationShell.goBranch(
