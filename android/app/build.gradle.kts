@@ -25,6 +25,8 @@ android {
         applicationId = "com.xiaomanbump.xiaoman_bump"
         if (System.getenv("XIAOMAN_PREVIEW") == "1") {
             applicationIdSuffix = ".tide"
+        } else {
+            applicationIdSuffix = ".v4"
         }
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -48,6 +50,10 @@ android {
     buildTypes {
         release {
             val hasReleaseSigning = signingConfigs.findByName("release") != null
+            if (!hasReleaseSigning && System.getenv("XIAOMAN_PREVIEW") != "1" &&
+                gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) }) {
+                error("A fixed signing key is required for release builds")
+            }
             signingConfig = if (hasReleaseSigning) {
                 signingConfigs.getByName("release")
             } else {

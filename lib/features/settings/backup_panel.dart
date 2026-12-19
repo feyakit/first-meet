@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -115,6 +116,40 @@ class _BackupPanelState extends ConsumerState<BackupPanel> {
     }
   }
 
+  Future<void> importOld() async {
+    if (busy) return;
+    setState(() => busy = true);
+    try {
+      final current = ref.read(bumpAppProvider);
+      final app = ref.read(bumpAppProvider.notifier);
+      final text = (await Clipboard.getData(Clipboard.kTextPlain))?.text ?? '';
+      final data = BackupService.legacy(text);
+      data['medicine'] = current.medicine.toJson();
+      if (!mounted) return;
+      final ok = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+                  title: const Text('导入旧版孕期记录？'),
+                  content: Text(
+                      '含 ${data["checkups"].length} 项产检、${data["healthMetrics"].length} 条体征、${data["diaryEntries"].length} 篇日记。将替换当前孕期档案，保留用药计划和记录。旧版导出不含照片和报告原图，请保留旧应用。请先备份。'),
+                  actions: [
+                    TextButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        child: const Text('取消')),
+                    FilledButton(
+                        onPressed: () => Navigator.pop(ctx, true),
+                        child: const Text('确认导入'))
+                  ]));
+      if (ok != true || !mounted) return;
+      final message = await app.restore(data, current);
+      _notice(message ?? '已导入，请核对记录并清空剪贴板');
+    } catch (_) {
+      _notice('请先在旧版设置中复制完整的 JSON 记录，再重试');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   void _notice(String text) {
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
@@ -144,6 +179,9 @@ class _BackupPanelState extends ConsumerState<BackupPanel> {
                 child: OutlinedButton(
                     onPressed: () => _transfer(true),
                     child: const Text('恢复文件')))
-          ])
+          ]),
+        TextButton(
+            onPressed: busy ? null : importOld,
+            child: const Text('从剪贴板导入 3.x 记录（不含图片）'))
       ]));
 }

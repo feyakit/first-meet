@@ -1,8 +1,17 @@
-# 小满孕记 · 海湾体验版 4.0.0
+# 小满孕记 · 海湾版 4.0.1
 
 基于 [xiaoman-bump](https://github.com/feyakit/xiaoman-bump) 的 307d5e1 本地重构。Flutter 双端项目，支持离线记录。界面与动效见 [DESIGN.md](DESIGN.md)。
 
 ![海湾首页、用药日程与夜间模式，均为演示数据](docs/preview.png)
+
+## Android 升级说明
+
+3.1.0 的 GitHub 安装包使用临时签名。请保留原应用，4.x 使用独立包名 `com.xiaomanbump.xiaoman_bump.v4` 与固定证书。两版可同时安装。
+
+1. 新版先完成初始化。如已有记录，请在设置里先做加密备份。
+2. 旧版在「设置 → 数据备份」复制记录。切回新版，在「设置 → 加密备份」点「从剪贴板导入 3.x 记录」，核对数量再确认。导入替换孕期档案，保留新版用药记录。完成后清空剪贴板。
+3. 旧版 JSON 不含照片、报告原图、密钥和家庭码。请单独保留原图及旧版，重新核对资料。4.x 后续更新使用同包名、同签名和递增版本号。
+4. 早期 .tide 体验版可通过 .xmb 备份迁移到正式版。若两版都有用药计划，请核对后停用旧版提醒，避免重复。
 
 ## 从首页开始
 
@@ -27,7 +36,7 @@ XIAOMAN_PREVIEW=1 flutter build apk --release --target-platform android-arm64 --
 flutter build ios --release --no-codesign --dart-define=TIDE_PREVIEW=true
 ```
 
-TIDE_PREVIEW 关闭上游版本检查。正式分发前需配置自有签名和更新来源，复核下方工作流的推送触发器。Android 未配置发布密钥时会回退至调试签名。
+TIDE_PREVIEW 关闭上游版本检查。正式分发前需配置自有签名和更新来源，复核下方工作流的推送触发器。正式 Android 构建要求固定密钥。GitHub Actions 使用 XIAOMAN_V4_KEYSTORE_B64 与 XIAOMAN_V4_PASSWORD 两个 Secrets，上传前验证签名证书 SHA-256。请勿把密钥文件或密码提交到仓库。
 
 ## 本机数据与换机
 
@@ -52,4 +61,4 @@ node supabase/test.mjs
 
 ## 自动构建
 
-.github/workflows 下保留了 Android 和 iOS 构建任务。手动运行或推送 v 开头的版本标签会触发构建，Android 标签构建还会发布 GitHub Release。工作流默认使用原包名，未开启本地体验参数。
+.github/workflows 下保留了 Android 和 iOS 构建任务。手动运行或推送 v 开头的版本标签会触发构建，Android 标签构建还会发布 GitHub Release。Android 工作流默认使用 .v4 包名，未开启本地体验参数。

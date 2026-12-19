@@ -17,6 +17,33 @@ import 'memory_store.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   sqfliteFfiInit();
+  test('3.x clipboard imports dates without local file references', () {
+    final config = PregnancyConfig.initial().toJson();
+    final data = BackupService.legacy(jsonEncode({
+      'exportedAt': DateTime.now().toIso8601String(),
+      'config': config,
+      'kickSessions': [],
+      'healthMetrics': [],
+      'contractionLogs': [],
+      'checklist': [],
+      'diaryEntries': [
+        {
+          'imagePaths': ['old-photo']
+        }
+      ],
+      'checkups': [
+        {
+          'reportImagePaths': ['old-report']
+        }
+      ],
+      'medicine': {'plans': []},
+    }));
+    expect(data['dueDate'], config['dueDate']);
+    expect(data['checkups'][0]['reportImagePaths'], isEmpty);
+    expect(data['diaryEntries'][0]['imagePaths'], isEmpty);
+    expect(data.containsKey('medicine'), isFalse);
+    expect(() => BackupService.legacy('bad'), throwsFormatException);
+  });
   final now = DateTime(2026, 8, 10, 12);
   List<ContractionLog> series(int n, {int interval = 300, int duration = 60}) =>
       List.generate(n, (i) {

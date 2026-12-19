@@ -10,6 +10,42 @@ import 'media_service.dart';
 /// XMB1: salt followed by length-prefixed AES-GCM boxes. The first box
 /// authenticates the manifest, including the ordered media digests.
 class BackupService {
+  static Map<String, dynamic> legacy(String text) {
+    if (text.length > 4000000) throw const FormatException();
+    final doc = jsonDecode(text) as Map<String, dynamic>;
+    final c = doc['config'] as Map<String, dynamic>;
+    DateTime.parse(doc['exportedAt']);
+    DateTime.parse(c['lmpDate']);
+    DateTime.parse(c['dueDate']);
+    final data = <String, dynamic>{
+      'config': c,
+      for (final key in [
+        'lmpDate',
+        'dueDate',
+        'babyNickname',
+        'preHeightCm',
+        'preWeightKg'
+      ])
+        key: c[key],
+      for (final key in [
+        'kickSessions',
+        'contractionLogs',
+        'healthMetrics',
+        'checkups',
+        'checklist',
+        'diaryEntries'
+      ])
+        key: doc[key] as List,
+    };
+    for (final row in data['checkups']) {
+      row['reportImagePaths'] = [];
+    }
+    for (final row in data['diaryEntries']) {
+      row['imagePaths'] = [];
+    }
+    return data;
+  }
+
   static const limit = 96 * 1024 * 1024;
   static const _header = [88, 77, 66, 49];
   static final _aes = AesGcm.with256bits();

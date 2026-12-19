@@ -51,21 +51,15 @@ jobs:
           flutter-version: '3.38.9'
           cache: true
 
-      - name: Decode release keystore (optional)
+      - name: Require fixed v4 signing key
         env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEY_B64: ${{ secrets.XIAOMAN_V4_KEYSTORE_B64 }}
         run: |
-          if [ -n "${ANDROID_KEYSTORE_BASE64:-}" ]; then
-            if printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/release.jks"; then
-              echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
-              echo "Using persistent release keystore."
-            else
-              rm -f "$RUNNER_TEMP/release.jks"
-              echo "Invalid ANDROID_KEYSTORE_BASE64; falling back to debug signing."
-            fi
-          else
-            echo "No release keystore secret configured; falling back to debug signing."
-          fi
+          set -euo pipefail
+          umask 077
+          test -n "$KEY_B64"
+          printf '%s' "$KEY_B64" | base64 -d > "$RUNNER_TEMP/xiaoman.p12"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/xiaoman.p12" >> "$GITHUB_ENV"
 
       - name: Verify dependencies and application
         run: |
@@ -75,15 +69,17 @@ jobs:
 
       - name: Build Slim Release APK (arm64-v8a)
         env:
-          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.XIAOMAN_V4_PASSWORD }}
+          ANDROID_KEY_ALIAS: xiaoman
+          ANDROID_KEY_PASSWORD: ${{ secrets.XIAOMAN_V4_PASSWORD }}
         run: |
           flutter build apk --release \
             --target-platform android-arm64 \
             --build-name="${{ steps.ver.outputs.version_name }}" \
             --build-number="${{ steps.ver.outputs.build_number }}" \
             --dart-define="APP_VERSION=${{ steps.ver.outputs.version_name }}"
+          SIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$SIGNER" verify --print-certs build/app/outputs/flutter-apk/app-release.apk | grep -Fx 'Signer #1 certificate SHA-256 digest: be3e6958f0f09feb20aed2f812a3d07177e98e59b831533cf14f7b9d084e8440'
           cp build/app/outputs/flutter-apk/app-release.apk \
             "build/app/outputs/flutter-apk/${{ steps.ver.outputs.apk_name }}"
           ls -lh "build/app/outputs/flutter-apk/${{ steps.ver.outputs.apk_name }}"
