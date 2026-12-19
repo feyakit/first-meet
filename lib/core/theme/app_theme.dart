@@ -37,13 +37,25 @@ class AppColors {
   static const Color darkCard = Color(0xFF1B1E2B);
   static const Color darkBorder = Color(0xFF2B2F42);
   static const Color darkTextPrimary = Color(0xFFF4F5FA);
-  static const Color darkTextSecondary = Color(0xFF959AB0);
+  static const Color darkTextSecondary = Color(0xFFB4B9CE);
+  static const Color darkTextMuted = Color(0xFF8389A1);
 
   static const LinearGradient heroGradient = LinearGradient(
     colors: [Color(0xFFFF8BA7), Color(0xFF8E9BFF)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
+}
+
+/// 自适应浅色 / 深色文字令牌（保证暗黑模式下同样满足高对比度可读性）
+extension AppInkContext on BuildContext {
+  bool get isDarkMode => Theme.of(this).brightness == Brightness.dark;
+  Color get inkPrimary =>
+      isDarkMode ? AppColors.darkTextPrimary : AppColors.textPrimary;
+  Color get inkSecondary =>
+      isDarkMode ? AppColors.darkTextSecondary : AppColors.textSecondary;
+  Color get inkMuted =>
+      isDarkMode ? AppColors.darkTextMuted : AppColors.textMuted;
 }
 
 class AppTheme {
@@ -183,6 +195,8 @@ class AppTheme {
           borderSide: const BorderSide(color: AppColors.primaryCoral, width: 1.2),
         ),
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        labelStyle: const TextStyle(fontSize: 13, color: AppColors.darkTextSecondary),
+        hintStyle: const TextStyle(fontSize: 13, color: AppColors.darkTextMuted),
       ),
       dividerTheme: const DividerThemeData(
         color: AppColors.darkBorder,

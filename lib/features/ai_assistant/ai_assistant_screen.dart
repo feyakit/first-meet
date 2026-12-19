@@ -9,6 +9,7 @@ import '../../core/services/ai_service.dart';
 import '../../core/services/app_state.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/bump_card.dart';
+import '../../core/widgets/motion_widgets.dart';
 
 class AiAssistantScreen extends ConsumerStatefulWidget {
   const AiAssistantScreen({super.key});
@@ -99,7 +100,7 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
             const Text('AI 孕期助手', style: TextStyle(fontSize: 15.5)),
             Text(
               '孕 ${config.currentWeek} 周+${config.currentDayRemainder} 天 · ${config.aiModel}',
-              style: const TextStyle(fontSize: 10.5, color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 10.5, color: context.inkSecondary),
             ),
           ],
         ),
@@ -119,50 +120,119 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
                 child: _messages.isEmpty
                     ? SingleChildScrollView(
                         padding: const EdgeInsets.all(20),
-                        child: GlassCard(
+                        child: FadeSlideIn(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Row(
-                                children: [
-                                  Icon(CupertinoIcons.sparkles,
-                                      size: 18, color: AppColors.primaryCoral),
-                                  SizedBox(width: 8),
-                                  Text(
-                                    '小满孕期陪伴助手',
-                                    style: TextStyle(
-                                        fontSize: 14.5, fontWeight: FontWeight.w600),
+                              // 钴蓝光晕 AI 欢迎 Hero 卡（与首页 AI Bento 卡同源）
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(24),
+                                child: Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.all(18),
+                                  decoration: BoxDecoration(
+                                    gradient: const LinearGradient(
+                                      colors: [
+                                        Color(0xFF5D8BF4),
+                                        Color(0xFF7B85F5),
+                                        Color(0xFFAA8AF2),
+                                      ],
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                    ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: AppColors.hazeBlue.withAlpha(65),
+                                        blurRadius: 22,
+                                        offset: const Offset(0, 10),
+                                      ),
+                                    ],
                                   ),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                              const Text(
-                                '有任何饮食禁忌、作息、产检或身体不适疑问，都可以直接问我，我会结合你的当前孕周给出温和、科学的参考。',
-                                style: TextStyle(
-                                    fontSize: 12.5,
-                                    color: AppColors.textSecondary,
-                                    height: 1.55),
-                              ),
-                              const SizedBox(height: 14),
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 8,
-                                children: _quickPrompts
-                                    .map((q) => GestureDetector(
-                                          onTap: () => _send(q),
-                                          child: Container(
-                                            padding: const EdgeInsets.symmetric(
-                                                horizontal: 12, vertical: 7),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Container(
+                                            width: 36,
+                                            height: 36,
+                                            alignment: Alignment.center,
                                             decoration: BoxDecoration(
-                                              color: AppColors.primarySoft.withAlpha(190),
-                                              borderRadius: BorderRadius.circular(999),
+                                              color: Colors.white.withAlpha(50),
+                                              borderRadius:
+                                                  BorderRadius.circular(11),
                                             ),
+                                            child: const Icon(
+                                              CupertinoIcons.chat_bubble_2_fill,
+                                              size: 18,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 10),
+                                          const Expanded(
                                             child: Text(
-                                              q,
-                                              style: const TextStyle(
-                                                fontSize: 12,
-                                                color: AppColors.primaryCoral,
-                                                fontWeight: FontWeight.w500,
+                                              '小满孕期陪伴助手',
+                                              style: TextStyle(
+                                                fontSize: 16,
+                                                fontWeight: FontWeight.w700,
+                                                color: Colors.white,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 10),
+                                      Text(
+                                        '结合你当前孕 ${config.currentWeek} 周的状态，解答饮食禁忌、作息、产检与身体不适疑问。',
+                                        style: TextStyle(
+                                          fontSize: 12.5,
+                                          color: Colors.white.withAlpha(232),
+                                          height: 1.5,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              Text(
+                                '试试这样问',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: context.inkSecondary,
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              Column(
+                                children: _quickPrompts
+                                    .map((q) => Padding(
+                                          padding: const EdgeInsets.only(bottom: 9),
+                                          child: SpringTap(
+                                            onTap: () => _send(q),
+                                            child: GlassCard(
+                                              padding: const EdgeInsets.symmetric(
+                                                  horizontal: 14, vertical: 12),
+                                              radius: 16,
+                                              child: Row(
+                                                children: [
+                                                  Expanded(
+                                                    child: Text(
+                                                      q,
+                                                      style: TextStyle(
+                                                        fontSize: 13,
+                                                        fontWeight: FontWeight.w500,
+                                                        color: context.inkPrimary,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  const SizedBox(width: 8),
+                                                  Icon(
+                                                    CupertinoIcons.arrow_up_right,
+                                                    size: 14,
+                                                    color: context.inkMuted,
+                                                  ),
+                                                ],
                                               ),
                                             ),
                                           ),
@@ -179,19 +249,23 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
                         itemCount: _messages.length + (_loading ? 1 : 0),
                         itemBuilder: (context, index) {
                           if (index == _messages.length) {
-                            return const Padding(
-                              padding: EdgeInsets.symmetric(vertical: 10),
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 10),
                               child: Row(
                                 children: [
-                                  SizedBox(
+                                  const SizedBox(
                                     width: 16,
                                     height: 16,
                                     child: CircularProgressIndicator(strokeWidth: 2),
                                   ),
-                                  SizedBox(width: 10),
-                                  Text('正在结合当前孕周思考中...',
-                                      style: TextStyle(
-                                          fontSize: 12.5, color: AppColors.textSecondary)),
+                                  const SizedBox(width: 10),
+                                  Text(
+                                    '正在结合当前孕周思考中...',
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      color: context.inkSecondary,
+                                    ),
+                                  ),
                                 ],
                               ),
                             );

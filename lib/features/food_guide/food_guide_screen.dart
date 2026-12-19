@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/constants/food_safety_data.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/bump_card.dart';
+import '../../core/widgets/motion_widgets.dart';
 
 class FoodGuideScreen extends StatefulWidget {
   const FoodGuideScreen({super.key});
@@ -91,27 +92,43 @@ class _FoodGuideScreenState extends State<FoodGuideScreen> {
                   itemBuilder: (_, idx) {
                     final cat = _categories[idx];
                     final selected = _selectedCat == cat;
-                    return GestureDetector(
+                    return SpringTap(
                       onTap: () => setState(() => _selectedCat = cat),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        curve: Curves.easeOutCubic,
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                         decoration: BoxDecoration(
+                          gradient: selected ? AppColors.heroGradient : null,
                           color: selected
-                              ? AppColors.primaryCoral
+                              ? null
                               : (isDark
-                                  ? AppColors.darkCard.withAlpha(180)
-                                  : Colors.white.withAlpha(185)),
+                                  ? AppColors.darkCard.withAlpha(190)
+                                  : Colors.white.withAlpha(195)),
                           borderRadius: BorderRadius.circular(999),
                           border: selected
                               ? null
-                              : Border.all(color: Colors.white.withAlpha(220)),
+                              : Border.all(
+                                  color: isDark
+                                      ? Colors.white.withAlpha(28)
+                                      : Colors.white.withAlpha(230),
+                                ),
+                          boxShadow: selected
+                              ? [
+                                  BoxShadow(
+                                    color: AppColors.primaryCoral.withAlpha(55),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 4),
+                                  ),
+                                ]
+                              : null,
                         ),
                         child: Text(
                           cat,
                           style: TextStyle(
                             fontSize: 12,
-                            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                            color: selected ? Colors.white : AppColors.textSecondary,
+                            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                            color: selected ? Colors.white : context.inkSecondary,
                           ),
                         ),
                       ),
@@ -119,38 +136,68 @@ class _FoodGuideScreenState extends State<FoodGuideScreen> {
                   },
                 ),
               ),
-              const SizedBox(height: 10),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(22, 10, 22, 4),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      '共 ${filtered.length} 种常见食物',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w500,
+                        color: context.inkSecondary,
+                      ),
+                    ),
+                    Text(
+                      '绿灯放心 · 黄灯适量 · 红灯避免',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: context.inkMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 4),
               Expanded(
                 child: filtered.isEmpty
                     ? Padding(
                         padding: const EdgeInsets.all(20),
                         child: Center(
-                          child: GlassCard(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(CupertinoIcons.sparkles,
-                                    size: 28, color: AppColors.primaryCoral),
-                                const SizedBox(height: 8),
-                                Text(
-                                  '本地库暂未收录「$_query」',
-                                  style: const TextStyle(
-                                      fontSize: 14, fontWeight: FontWeight.w600),
-                                ),
-                                const SizedBox(height: 4),
-                                const Text(
-                                  '可以直接去问 AI 孕期助手，结合你的孕周给出更详细参考',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                      fontSize: 12, color: AppColors.textSecondary),
-                                ),
-                                const SizedBox(height: 14),
-                                FilledButton.icon(
-                                  onPressed: () => context.push('/ai-assistant'),
-                                  icon: const Icon(CupertinoIcons.sparkles, size: 15),
-                                  label: const Text('去问 AI 助手'),
-                                ),
-                              ],
+                          child: FadeSlideIn(
+                            child: GlassCard(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(CupertinoIcons.sparkles,
+                                      size: 28, color: AppColors.primaryCoral),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    '本地库暂未收录「$_query」',
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600,
+                                      color: context.inkPrimary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    '可以直接问 AI 孕期助手，结合你的孕周给出更详细参考',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: context.inkSecondary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 14),
+                                  FilledButton.icon(
+                                    onPressed: () => context.push('/ai-assistant'),
+                                    icon: const Icon(CupertinoIcons.sparkles, size: 15),
+                                    label: const Text('去问 AI 助手'),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
@@ -158,16 +205,35 @@ class _FoodGuideScreenState extends State<FoodGuideScreen> {
                     : ListView.separated(
                         padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
                         itemCount: filtered.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 10),
+                        separatorBuilder: (_, __) => const SizedBox(height: 9),
                         itemBuilder: (_, idx) {
                           final item = filtered[idx];
                           final (label, color, bg) = switch (item.level) {
-                            'safe' => ('放心吃', AppColors.sageGreen, AppColors.sageSoft),
-                            'caution' => ('适量吃', AppColors.wheatGold, AppColors.wheatSoft),
-                            _ => ('建议避免', AppColors.alertRed, AppColors.alertSoft),
+                            'safe' => (
+                                '放心吃',
+                                AppColors.sageGreen,
+                                isDark
+                                    ? AppColors.sageGreen.withAlpha(42)
+                                    : AppColors.sageSoft,
+                              ),
+                            'caution' => (
+                                '适量吃',
+                                AppColors.wheatGold,
+                                isDark
+                                    ? AppColors.wheatGold.withAlpha(42)
+                                    : AppColors.wheatSoft,
+                              ),
+                            _ => (
+                                '建议避免',
+                                AppColors.alertRed,
+                                isDark
+                                    ? AppColors.alertRed.withAlpha(42)
+                                    : AppColors.alertSoft,
+                              ),
                           };
                           return GlassCard(
-                            padding: const EdgeInsets.all(14),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 14, vertical: 13),
                             radius: 18,
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -177,19 +243,23 @@ class _FoodGuideScreenState extends State<FoodGuideScreen> {
                                     Expanded(
                                       child: Text(
                                         item.name,
-                                        style: const TextStyle(
-                                            fontSize: 14.5, fontWeight: FontWeight.w600),
+                                        style: TextStyle(
+                                          fontSize: 14.5,
+                                          fontWeight: FontWeight.w600,
+                                          color: context.inkPrimary,
+                                        ),
                                       ),
                                     ),
-                                    StatusPill(text: label, textColor: color, bgColor: bg),
+                                    StatusPill(
+                                        text: label, textColor: color, bgColor: bg),
                                   ],
                                 ),
                                 const SizedBox(height: 5),
                                 Text(
                                   item.tip,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 12,
-                                    color: AppColors.textSecondary,
+                                    color: context.inkSecondary,
                                     height: 1.45,
                                   ),
                                 ),
