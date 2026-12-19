@@ -36,7 +36,7 @@ class AppUpdateService {
   static const String _repoOwner = 'feyakit';
   static const String _repoName = 'xiaoman-bump';
   static const String _fallbackVersion =
-      String.fromEnvironment('APP_VERSION', defaultValue: '2.5.0');
+      String.fromEnvironment('APP_VERSION', defaultValue: '3.0.0');
 
   static const MethodChannel _channel =
       MethodChannel('com.xiaomanbump.xiaoman_bump/updater');

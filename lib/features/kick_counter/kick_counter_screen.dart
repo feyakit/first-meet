@@ -218,22 +218,23 @@ class _KickCounterScreenState extends ConsumerState<KickCounterScreen>
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              const Icon(CupertinoIcons.hand_draw, color: Colors.white, size: 24),
+                              const Icon(CupertinoIcons.hand_draw, color: Color(0xFF5A4030), size: 22),
                               const SizedBox(height: 4),
                               Text(
                                 '$_effectiveCount',
-                                style: const TextStyle(
-                                  fontSize: 44,
-                                  fontWeight: FontWeight.w300,
-                                  color: Colors.white,
+                                style: AppType.serif(
+                                  48,
+                                  color: const Color(0xFF1C1A17),
+                                  tabular: true,
                                   height: 1.05,
                                 ),
                               ),
                               Text(
                                 '有效次数 · 点一下',
                                 style: TextStyle(
-                                  color: Colors.white.withAlpha(230),
+                                  color: const Color(0xFF5A4030).withAlpha(210),
                                   fontSize: 11,
+                                  fontWeight: FontWeight.w500,
                                 ),
                               ),
                             ],

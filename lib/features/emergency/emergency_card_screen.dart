@@ -107,165 +107,107 @@ class _EmergencyCardScreenState extends ConsumerState<EmergencyCardScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // 珊瑚红渐变光晕急救 Hero 卡（支持一键直拨）
+                // Dawn Chapter 奶油急救卡片（带双一键拨号胶囊）
                 FadeSlideIn(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(24),
-                    child: Container(
-                      width: double.infinity,
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [
-                            Color(0xFFF0677B),
-                            Color(0xFFE55B8A),
-                            Color(0xFFFF8F7A),
-                          ],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.alertRed.withAlpha(65),
-                            blurRadius: 22,
-                            offset: const Offset(0, 10),
-                          ),
-                        ],
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                  child: GlassCard(
+                    radius: 26,
+                    padding: const EdgeInsets.all(18),
+                    tint: context.inkPeachTint,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
                           children: [
-                            Row(
-                              children: [
-                                Container(
-                                  width: 40,
-                                  height: 40,
+                            Container(
+                              width: 42,
+                              height: 42,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: context.inkPeachSoft,
+                                borderRadius: BorderRadius.circular(13),
+                              ),
+                              child: const Icon(
+                                CupertinoIcons.phone_fill,
+                                size: 19,
+                                color: AppColors.ember,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    config.hospitalName.isEmpty
+                                        ? '孕晚期急救速览'
+                                        : config.hospitalName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppType.serif(
+                                      20,
+                                      color: context.inkPrimary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '孕 ${config.currentWeek} 周+${config.currentDayRemainder} 天 · 血型 ${config.bloodType.isEmpty ? "待填" : config.bloodType}',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: context.inkSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: InkPillButton(
+                                label: '拨打医院急诊',
+                                icon: CupertinoIcons.phone_fill,
+                                height: 44,
+                                onTap: () => _dialOrHint(
+                                  '产科急诊电话',
+                                  _hospitalPhoneCtrl.text,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: SpringTap(
+                                onTap: () => _dialOrHint(
+                                  '紧急联系人电话',
+                                  _partnerPhoneCtrl.text,
+                                ),
+                                child: Container(
+                                  height: 44,
                                   alignment: Alignment.center,
                                   decoration: BoxDecoration(
-                                    color: Colors.white.withAlpha(52),
-                                    borderRadius: BorderRadius.circular(13),
-                                  ),
-                                  child: const Icon(
-                                    CupertinoIcons.phone_fill,
-                                    size: 20,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        config.hospitalName.isEmpty
-                                            ? '孕晚期急救速览'
-                                            : config.hospitalName,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.w700,
-                                          color: Colors.white,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        '孕 ${config.currentWeek} 周+${config.currentDayRemainder} 天 · 血型 ${config.bloodType.isEmpty ? "待填" : config.bloodType}',
-                                        style: TextStyle(
-                                          fontSize: 11.5,
-                                          color: Colors.white.withAlpha(230),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 14),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: SpringTap(
-                                    onTap: () => _dialOrHint(
-                                      '产科急诊电话',
-                                      _hospitalPhoneCtrl.text,
+                                    color: context.inkCard,
+                                    borderRadius: BorderRadius.circular(999),
+                                    border: Border.all(
+                                      color: context.inkHairline,
                                     ),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                          vertical: 10, horizontal: 10),
-                                      decoration: BoxDecoration(
-                                        color: Colors.white,
-                                        borderRadius: BorderRadius.circular(14),
-                                      ),
-                                      child: const Row(
-                                        mainAxisAlignment: MainAxisAlignment.center,
-                                        children: [
-                                          Icon(CupertinoIcons.phone_fill,
-                                              size: 14, color: AppColors.alertRed),
-                                          SizedBox(width: 5),
-                                          Flexible(
-                                            child: Text(
-                                              '拨打医院急诊',
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: TextStyle(
-                                                fontSize: 12.5,
-                                                fontWeight: FontWeight.w700,
-                                                color: AppColors.alertRed,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
+                                  ),
+                                  child: Text(
+                                    '呼叫紧急联系人',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: context.inkPrimary,
                                     ),
                                   ),
                                 ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: SpringTap(
-                                    onTap: () => _dialOrHint(
-                                      '紧急联系人电话',
-                                      _partnerPhoneCtrl.text,
-                                    ),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                          vertical: 10, horizontal: 10),
-                                      decoration: BoxDecoration(
-                                        color: Colors.white.withAlpha(56),
-                                        borderRadius: BorderRadius.circular(14),
-                                        border: Border.all(
-                                          color: Colors.white.withAlpha(110),
-                                        ),
-                                      ),
-                                      child: const Row(
-                                        mainAxisAlignment: MainAxisAlignment.center,
-                                        children: [
-                                          Icon(CupertinoIcons.person_fill,
-                                              size: 14, color: Colors.white),
-                                          SizedBox(width: 5),
-                                          Flexible(
-                                            child: Text(
-                                              '呼叫紧急联系人',
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: TextStyle(
-                                                fontSize: 12.5,
-                                                fontWeight: FontWeight.w700,
-                                                color: Colors.white,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
+                              ),
                             ),
                           ],
                         ),
-                      ),
+                      ],
                     ),
                   ),
                 ),

@@ -99,36 +99,23 @@ class _FoodGuideScreenState extends State<FoodGuideScreen> {
                         curve: Curves.easeOutCubic,
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                         decoration: BoxDecoration(
-                          gradient: selected ? AppColors.heroGradient : null,
                           color: selected
-                              ? null
-                              : (isDark
-                                  ? AppColors.darkCard.withAlpha(190)
-                                  : Colors.white.withAlpha(195)),
+                              ? context.inkPillBg
+                              : context.inkCard,
                           borderRadius: BorderRadius.circular(999),
                           border: selected
                               ? null
                               : Border.all(
-                                  color: isDark
-                                      ? Colors.white.withAlpha(28)
-                                      : Colors.white.withAlpha(230),
+                                  color: context.inkHairline,
+                                  width: 0.7,
                                 ),
-                          boxShadow: selected
-                              ? [
-                                  BoxShadow(
-                                    color: AppColors.primaryCoral.withAlpha(55),
-                                    blurRadius: 10,
-                                    offset: const Offset(0, 4),
-                                  ),
-                                ]
-                              : null,
                         ),
                         child: Text(
                           cat,
                           style: TextStyle(
                             fontSize: 12,
-                            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                            color: selected ? Colors.white : context.inkSecondary,
+                            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                            color: selected ? context.inkPillFg : context.inkSecondary,
                           ),
                         ),
                       ),

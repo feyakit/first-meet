@@ -124,74 +124,50 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              // 钴蓝光晕 AI 欢迎 Hero 卡（与首页 AI Bento 卡同源）
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(24),
-                                child: Container(
-                                  width: double.infinity,
-                                  padding: const EdgeInsets.all(18),
-                                  decoration: BoxDecoration(
-                                    gradient: const LinearGradient(
-                                      colors: [
-                                        Color(0xFF5D8BF4),
-                                        Color(0xFF7B85F5),
-                                        Color(0xFFAA8AF2),
-                                      ],
-                                      begin: Alignment.topLeft,
-                                      end: Alignment.bottomRight,
-                                    ),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: AppColors.hazeBlue.withAlpha(65),
-                                        blurRadius: 22,
-                                        offset: const Offset(0, 10),
-                                      ),
-                                    ],
-                                  ),
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
-                                        children: [
-                                          Container(
-                                            width: 36,
-                                            height: 36,
-                                            alignment: Alignment.center,
-                                            decoration: BoxDecoration(
-                                              color: Colors.white.withAlpha(50),
-                                              borderRadius:
-                                                  BorderRadius.circular(11),
-                                            ),
-                                            child: const Icon(
-                                              CupertinoIcons.chat_bubble_2_fill,
-                                              size: 18,
-                                              color: Colors.white,
-                                            ),
-                                          ),
-                                          const SizedBox(width: 10),
-                                          const Expanded(
-                                            child: Text(
-                                              '小满孕期陪伴助手',
-                                              style: TextStyle(
-                                                fontSize: 16,
-                                                fontWeight: FontWeight.w700,
-                                                color: Colors.white,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 10),
-                                      Text(
-                                        '结合你当前孕 ${config.currentWeek} 周的状态，解答饮食禁忌、作息、产检与身体不适疑问。',
-                                        style: TextStyle(
-                                          fontSize: 12.5,
-                                          color: Colors.white.withAlpha(232),
-                                          height: 1.5,
+                              // Dawn Chapter 风格 Assist 面板（暖奶油纸卡 + 炽橙小标题 + 衬线问候）
+                              GlassCard(
+                                radius: 26,
+                                padding: const EdgeInsets.all(18),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        const Icon(
+                                          CupertinoIcons.sparkles,
+                                          size: 16,
+                                          color: AppColors.ember,
                                         ),
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          '小满陪伴笔记',
+                                          style: TextStyle(
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w600,
+                                            color: AppColors.ember,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 10),
+                                    Text(
+                                      '你好，现在是孕 ${config.currentWeek} 周。有什么想聊的？',
+                                      style: AppType.serif(
+                                        21,
+                                        color: context.inkPrimary,
+                                        height: 1.35,
                                       ),
-                                    ],
-                                  ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      '饮食禁忌、作息、产检指标或身体不适疑问，都可以直接问我。',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        color: context.inkSecondary,
+                                        height: 1.5,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                               const SizedBox(height: 16),

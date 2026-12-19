@@ -137,101 +137,58 @@ class _ContractionTimerScreenState extends ConsumerState<ContractionTimerScreen>
             child: Column(
               children: [
                 FadeSlideIn(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(26),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 280),
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 20),
-                      decoration: BoxDecoration(
-                        gradient: active
-                            ? const LinearGradient(
-                                colors: [Color(0xFFF05E73), Color(0xFFFF8C76)],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                              )
-                            : const LinearGradient(
-                                colors: [Color(0xFFE7A94E), Color(0xFFF28B82)],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                              ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: (active ? AppColors.alertRed : AppColors.wheatGold)
-                                .withAlpha(65),
-                            blurRadius: 24,
-                            offset: const Offset(0, 10),
+                  child: GlassCard(
+                    radius: 28,
+                    tint: active ? context.inkPeachSoft : context.inkCard,
+                    padding: const EdgeInsets.symmetric(
+                        vertical: 28, horizontal: 22),
+                    child: Column(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: active
+                                ? AppColors.ember.withAlpha(32)
+                                : context.inkChip,
+                            borderRadius: BorderRadius.circular(999),
                           ),
-                        ],
-                      ),
-                      child: Column(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withAlpha(48),
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              active ? '宫缩进行中' : '准备记录宫缩',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.white,
-                              ),
+                          child: Text(
+                            active ? '宫缩进行中' : '准备记录宫缩',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: active
+                                  ? AppColors.ember
+                                  : context.inkSecondary,
                             ),
                           ),
-                          const SizedBox(height: 10),
-                          Text(
-                            _fmtSec(_elapsedSec),
-                            style: const TextStyle(
-                              fontSize: 52,
-                              fontWeight: FontWeight.w300,
-                              fontFeatures: [FontFeature.tabularFigures()],
-                              color: Colors.white,
-                              height: 1.05,
-                            ),
+                        ),
+                        const SizedBox(height: 14),
+                        Text(
+                          _fmtSec(_elapsedSec),
+                          style: AppType.serif(
+                            56,
+                            color: active
+                                ? AppColors.ember
+                                : context.inkPrimary,
+                            tabular: true,
+                            letterSpacing: -1.0,
                           ),
-                          const SizedBox(height: 20),
-                          SpringTap(
+                        ),
+                        const SizedBox(height: 22),
+                        SizedBox(
+                          width: double.infinity,
+                          child: InkPillButton(
+                            label: active ? '宫缩结束' : '开始宫缩计时',
+                            icon: active
+                                ? CupertinoIcons.stop_fill
+                                : CupertinoIcons.play_fill,
+                            height: 50,
                             onTap: _toggleContraction,
-                            child: Container(
-                              width: double.infinity,
-                              height: 48,
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    active
-                                        ? CupertinoIcons.stop_fill
-                                        : CupertinoIcons.play_fill,
-                                    size: 16,
-                                    color: active
-                                        ? AppColors.alertRed
-                                        : AppColors.wheatGold,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    active ? '宫缩结束' : '开始宫缩计时',
-                                    style: TextStyle(
-                                      fontSize: 14.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: active
-                                          ? AppColors.alertRed
-                                          : AppColors.wheatGold,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
                 ),

@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -97,210 +96,141 @@ class CheckupsScreen extends ConsumerWidget {
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 12, 16, 10),
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('产检档案',
-                            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
-                        SizedBox(height: 2),
-                        Text('标准产检指南 · B 超估重 · AI 报告解读',
-                            style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-                      ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '产检档案',
+                            style: AppType.serif(
+                              30,
+                              color: context.inkPrimary,
+                              letterSpacing: -0.5,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '标准产检指南 · B 超估重 · 报告解读',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: context.inkSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    IconButton(
-                      onPressed: () => _showAddCheckup(context, ref),
-                      icon: const Icon(CupertinoIcons.add_circled,
-                          size: 24, color: AppColors.primaryCoral),
+                    const SizedBox(width: 8),
+                    CreamCircleButton(
+                      icon: CupertinoIcons.add,
+                      tooltip: '新增产检',
+                      onTap: () => _showAddCheckup(context, ref),
                     ),
                   ],
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
                 child: Builder(builder: (context) {
                   final doneCount = checkups.where((e) => e.isCompleted).length;
                   final totalCount = checkups.length;
-                  final progress = totalCount == 0 ? 0.0 : doneCount / totalCount;
                   final pending = checkups.where((c) => !c.isCompleted).toList();
-                  final upcoming = pending.where((c) => c.weekNumber >= currentWeek).toList();
+                  final upcoming =
+                      pending.where((c) => c.weekNumber >= currentWeek).toList();
                   final nextItem = upcoming.isNotEmpty
                       ? upcoming.first
                       : (pending.isNotEmpty ? pending.first : null);
 
                   return FadeSlideIn(
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(24),
-                      child: Container(
-                        width: double.infinity,
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [
-                              Color(0xFF6B8FF5),
-                              Color(0xFF8C86F2),
-                              Color(0xFFE584B5),
-                            ],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.hazeBlue.withAlpha(60),
-                              blurRadius: 22,
-                              offset: const Offset(0, 10),
-                            ),
-                          ],
-                        ),
-                        child: Stack(
-                          children: [
-                            Positioned(
-                              right: -30,
-                              top: -30,
-                              child: Container(
-                                width: 130,
-                                height: 130,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: Colors.white.withAlpha(30),
-                                    width: 18,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(
-                                              horizontal: 9, vertical: 3),
-                                          decoration: BoxDecoration(
-                                            color: Colors.white.withAlpha(46),
-                                            borderRadius: BorderRadius.circular(999),
-                                          ),
-                                          child: Text(
-                                            nextItem != null
-                                                ? '下次重点 · 孕 ${nextItem.weekNumber} 周'
-                                                : '全部产检已完成',
-                                            style: const TextStyle(
-                                              fontSize: 10.5,
-                                              color: Colors.white,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
+                    child: GlassCard(
+                      radius: 26,
+                      padding: const EdgeInsets.all(18),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 9, vertical: 3),
+                                      decoration: BoxDecoration(
+                                        color: context.inkPeachSoft,
+                                        borderRadius: BorderRadius.circular(999),
+                                      ),
+                                      child: Text(
+                                        nextItem != null
+                                            ? '下次重点 · 孕 ${nextItem.weekNumber} 周'
+                                            : '全部产检已完成',
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          color: AppColors.ember,
+                                          fontWeight: FontWeight.w600,
                                         ),
-                                        const SizedBox(height: 8),
-                                        Text(
-                                          nextItem?.title ?? '恭喜完成所有产检计划',
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.w700,
-                                            color: Colors.white,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          nextItem?.scheduledDate != null
-                                              ? '预计日期 ${DateFormat('yyyy.MM.dd').format(nextItem!.scheduledDate!)}'
-                                              : '点击下方任意产检查看检查参考与 B 超估重',
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            fontSize: 11.5,
-                                            color: Colors.white.withAlpha(220),
-                                          ),
-                                        ),
-                                        if (nextItem != null) ...[
-                                          const SizedBox(height: 10),
-                                          SpringTap(
-                                            onTap: () =>
-                                                context.push('/checkups/${nextItem.id}'),
-                                            child: Container(
-                                              padding: const EdgeInsets.symmetric(
-                                                  horizontal: 11, vertical: 5),
-                                              decoration: BoxDecoration(
-                                                color: Colors.white,
-                                                borderRadius: BorderRadius.circular(999),
-                                              ),
-                                              child: const Row(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  Text(
-                                                    '产检指南 & B超估重',
-                                                    style: TextStyle(
-                                                      fontSize: 11,
-                                                      fontWeight: FontWeight.w700,
-                                                      color: Color(0xFF6B8FF5),
-                                                    ),
-                                                  ),
-                                                  SizedBox(width: 3),
-                                                  Icon(
-                                                    CupertinoIcons.chevron_right,
-                                                    size: 11,
-                                                    color: Color(0xFF6B8FF5),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  TweenAnimationBuilder<double>(
-                                    tween: Tween(begin: 0, end: progress.clamp(0.04, 1.0)),
-                                    duration: const Duration(milliseconds: 550),
-                                    curve: Curves.easeOutCubic,
-                                    builder: (_, val, __) => SizedBox(
-                                      width: 66,
-                                      height: 66,
-                                      child: Stack(
-                                        alignment: Alignment.center,
-                                        children: [
-                                          CustomPaint(
-                                            size: const Size(66, 66),
-                                            painter: _CheckupRingPainter(val),
-                                          ),
-                                          Column(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              Text(
-                                                '$doneCount/$totalCount',
-                                                style: const TextStyle(
-                                                  fontSize: 14,
-                                                  fontWeight: FontWeight.w800,
-                                                  color: Colors.white,
-                                                ),
-                                              ),
-                                              Text(
-                                                '已完成',
-                                                style: TextStyle(
-                                                  fontSize: 9.5,
-                                                  color: Colors.white.withAlpha(220),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ],
                                       ),
                                     ),
-                                  ),
-                                ],
+                                    const SizedBox(height: 10),
+                                    Text(
+                                      nextItem?.title ?? '恭喜完成所有产检计划',
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppType.serif(
+                                        21,
+                                        color: context.inkPrimary,
+                                        height: 1.25,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      nextItem?.scheduledDate != null
+                                          ? '预计 ${DateFormat('yyyy.MM.dd').format(nextItem!.scheduledDate!)}'
+                                          : '点击查看检查参考与 B 超估重',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: context.inkSecondary,
+                                      ),
+                                    ),
+                                    if (nextItem != null) ...[
+                                      const SizedBox(height: 12),
+                                      InkPillButton(
+                                        label: '指南 & 估重',
+                                        trailingChevron: true,
+                                        height: 40,
+                                        onTap: () => context
+                                            .push('/checkups/${nextItem.id}'),
+                                      ),
+                                    ],
+                                  ],
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
+                              const SizedBox(width: 12),
+                              Transform.rotate(
+                                angle: 0.08,
+                                child: DawnCoverArt(
+                                  week: nextItem?.weekNumber ?? currentWeek,
+                                  subtitle: '$doneCount/$totalCount',
+                                  width: 72,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 14),
+                          WeekRuler(
+                            currentWeek: doneCount,
+                            totalWeeks: totalCount == 0 ? 12 : totalCount,
+                            leftLabel: '已完成 $doneCount 次',
+                            rightLabel: '共 $totalCount 次产检',
+                            tickCount: 24,
+                          ),
+                        ],
                       ),
                     ),
                   );
@@ -453,38 +383,4 @@ class CheckupsScreen extends ConsumerWidget {
       ),
     );
   }
-}
-
-class _CheckupRingPainter extends CustomPainter {
-  final double progress;
-  _CheckupRingPainter(this.progress);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final radius = (size.width - 8) / 2;
-    final bgPaint = Paint()
-      ..color = Colors.white.withAlpha(55)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 5.5
-      ..strokeCap = StrokeCap.round;
-    canvas.drawCircle(center, radius, bgPaint);
-
-    final fgPaint = Paint()
-      ..color = Colors.white
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 5.5
-      ..strokeCap = StrokeCap.round;
-    canvas.drawArc(
-      Rect.fromCircle(center: center, radius: radius),
-      -math.pi / 2,
-      math.pi * 2 * progress,
-      false,
-      fgPaint,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _CheckupRingPainter oldDelegate) =>
-      oldDelegate.progress != progress;
 }

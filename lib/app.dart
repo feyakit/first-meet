@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'core/services/app_state.dart';
 import 'core/services/app_update_service.dart';
 import 'core/theme/app_theme.dart';
+import 'core/widgets/bump_card.dart';
 import 'core/widgets/update_dialog.dart';
 import 'features/ai_assistant/ai_assistant_screen.dart';
 import 'features/checklist/checklist_and_diary_screen.dart';
@@ -251,101 +252,129 @@ class _MainScaffoldState extends State<_MainScaffold> {
   @override
   Widget build(BuildContext context) {
     final navigationShell = widget.navigationShell;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = context.isDarkMode;
+    final canvas = context.inkCanvas;
+
     return Scaffold(
       extendBody: true,
       body: navigationShell,
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(999),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-              child: Container(
-                height: 64,
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? AppColors.darkCard.withAlpha(200)
-                      : Colors.white.withAlpha(205),
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(
-                    color: isDark
-                        ? Colors.white.withAlpha(26)
-                        : Colors.white.withAlpha(240),
-                    width: 1.1,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color:
-                          const Color(0xFF3E4263).withAlpha(isDark ? 60 : 24),
-                      blurRadius: 24,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  children: List.generate(_tabs.length, (idx) {
-                    final selected = navigationShell.currentIndex == idx;
-                    final tab = _tabs[idx];
-                    return Expanded(
-                        child: Semantics(
-                      selected: selected,
-                      button: true,
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(999),
-                        onTap: () => navigationShell.goBranch(
-                          idx,
-                          initialLocation: idx == navigationShell.currentIndex,
-                        ),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 200),
-                          margin: const EdgeInsets.symmetric(
-                              horizontal: 2, vertical: 5),
-                          decoration: BoxDecoration(
-                            color: selected
-                                ? AppColors.primaryCoral
-                                    .withAlpha(isDark ? 45 : 24)
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(999),
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              canvas.withAlpha(0),
+              canvas.withAlpha(225),
+              canvas,
+            ],
+            stops: const [0.0, 0.52, 1.0],
+          ),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+            child: Row(
+              children: [
+                Expanded(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(999),
+                    child: BackdropFilter(
+                      filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                      child: Container(
+                        height: 60,
+                        padding: const EdgeInsets.all(5),
+                        decoration: BoxDecoration(
+                          color: context.inkCard.withAlpha(isDark ? 235 : 242),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: isDark
+                                ? AppColors.darkBorder
+                                : Colors.white.withAlpha(245),
+                            width: 1.0,
                           ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                selected ? tab.$2 : tab.$1,
-                                size: 22,
-                                color: selected
-                                    ? AppColors.primaryCoral
-                                    : isDark
-                                        ? AppColors.darkTextSecondary
-                                        : AppColors.textSecondary,
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                tab.$3,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: selected
-                                      ? FontWeight.w700
-                                      : FontWeight.w500,
-                                  color: selected
-                                      ? AppColors.primaryCoral
-                                      : isDark
-                                          ? AppColors.darkTextSecondary
-                                          : AppColors.textSecondary,
+                          boxShadow: [
+                            BoxShadow(
+                              color: (isDark ? Colors.black : AppColors.warmShadow)
+                                  .withAlpha(isDark ? 120 : 28),
+                              blurRadius: 20,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          children: List.generate(_tabs.length, (idx) {
+                            final selected = navigationShell.currentIndex == idx;
+                            final tab = _tabs[idx];
+                            return Expanded(
+                              child: Semantics(
+                                selected: selected,
+                                button: true,
+                                label: tab.$3,
+                                child: GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () => navigationShell.goBranch(
+                                    idx,
+                                    initialLocation:
+                                        idx == navigationShell.currentIndex,
+                                  ),
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 220),
+                                    curve: Curves.easeOutCubic,
+                                    height: double.infinity,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: selected
+                                          ? context.inkPillBg
+                                          : Colors.transparent,
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Icon(
+                                          selected ? tab.$2 : tab.$1,
+                                          size: 19,
+                                          color: selected
+                                              ? context.inkPillFg
+                                              : context.inkSecondary,
+                                        ),
+                                        const SizedBox(height: 1.5),
+                                        Text(
+                                          tab.$3,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 10.5,
+                                            fontWeight: selected
+                                                ? FontWeight.w600
+                                                : FontWeight.w500,
+                                            color: selected
+                                                ? context.inkPillFg
+                                                : context.inkSecondary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                                 ),
                               ),
-                            ],
-                          ),
+                            );
+                          }),
                         ),
                       ),
-                    ));
-                  }),
+                    ),
+                  ),
                 ),
-              ),
+                const SizedBox(width: 10),
+                PearlAiOrb(
+                  size: 56,
+                  onTap: () => context.push('/ai-assistant'),
+                ),
+              ],
             ),
           ),
         ),
